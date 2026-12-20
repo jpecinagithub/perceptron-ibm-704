@@ -32,6 +32,11 @@
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
   .wrap{max-width:1180px;margin:0 auto;padding:0 18px 72px}
+  .langbar{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding-top:16px}
+  .langbar-label{font-family:"IBM Plex Mono",monospace;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .langbar button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 16px;font-size:.92rem;font-weight:600}
+  .langbar button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+  @media (prefers-color-scheme:dark){.langbar button[aria-pressed="true"]{color:#06231d}}
   h1,h2,h3{line-height:1.15;margin:0}
   p{margin:0}
   a{color:var(--teal)}
@@ -306,6 +311,11 @@
 </head>
 <body>
 <div class="wrap">
+  <div class="langbar" role="group" aria-label="Idioma / Language">
+    <span class="langbar-label">Idioma / Language</span>
+    <button type="button" id="langEs" aria-pressed="true">Español</button>
+    <button type="button" id="langEn" aria-pressed="false">English</button>
+  </div>
 
   <!-- ================= HERO ================= -->
   <header class="hero">
@@ -771,8 +781,71 @@ repetir con cada tarjeta de ejemplo:
 <script>
 (function(){
   "use strict";
-  var fmt=function(n,d){ if(d===undefined)d=2; var s=n.toFixed(d); if(parseFloat(s)===0)s=(0).toFixed(d); return s.replace(".",","); };
   var $=function(id){return document.getElementById(id);};
+
+  /* ---------- idioma / language (es/en) ---------- */
+  var LANG=(function(){
+    try{
+      var q=new URLSearchParams(location.search).get("lang");
+      if(q==="en"||q==="es")return q;
+      var s=localStorage.getItem("perceptron-lang");
+      if(s==="en"||s==="es")return s;
+    }catch(e){}
+    return "es";
+  })();
+  var L=function(es,en){return LANG==="en"?en:es;};
+  var EN_TEXT={"El perceptrón en el IBM 704": "The perceptron on the IBM 704", "En julio de 1958 la Marina de EE. UU. presentó ante la prensa una máquina que «aprendía»: un": "In July 1958 the US Navy presented the press with a machine that “learned”: an", "—cinco toneladas de válvulas— al que se le daban tarjetas perforadas y que, tras unos 50 intentos, distinguía las marcadas a la izquierda de las marcadas a la derecha. Nadie le había escrito la regla. Dentro no había ninguna neurona física: había": "—five tons of vacuum tubes— that was fed punched cards and, after some 50 attempts, could tell those marked on the left from those marked on the right. Nobody had written the rule for it. Inside there was no physical neuron: there was", "un programa que simulaba neuronas con números": "a program that simulated neurons with numbers", "y corregía unos pesos cada vez que fallaba.": "and corrected a set of weights every time it got one wrong.", "Qué es esta página:": "What this page is:", "una reconstrucción interactiva y simplificada de ese procedimiento —dos entradas en vez de cientos— para que lo muevas tú. No es el código original de Rosenblatt, que no se conserva como tal; es el mismo algoritmo, desnudo.": "an interactive, simplified reconstruction of that procedure —two inputs instead of hundreds— for you to play with. It is not Rosenblatt’s original code, which does not survive as such; it is the same algorithm, laid bare.", "1 · Entrénalo tú": "1 · Train it yourself", "2 · Qué es una capa": "2 · What a layer is", "3 · El problema XOR": "3 · The XOR problem", "4 · El diseño original S–A–R": "4 · The original S–A–R design", "5 · Historia breve": "5 · A brief history", "CONSOLA · SIMULACIÓN": "CONSOLE · SIMULATION", "TARJETA DE EJEMPLO — MARCA A LA IZQUIERDA": "EXAMPLE CARD — MARK ON THE LEFT", "RESPUESTA CORRECTA: IZQUIERDA": "CORRECT ANSWER: LEFT", "INTENTO": "ATTEMPT", "· RESPUESTA": "· ANSWER", "IZQUIERDA": "LEFT", "CORRECTO": "CORRECT", "Sin regla escrita: solo pesos corregidos tras cada error.": "No written rule: just weights corrected after each error.", "El decálogo · lo que necesitas para trabajar": "The decalogue · what you need to work with", "La neurona — cómo responde": "The neuron — how it responds", "ŷ = H(z) · H(z) = 1 si z > 0, 0 si no": "ŷ = H(z) · H(z) = 1 if z > 0, 0 otherwise", "Dos pasos, no uno: primero la suma ponderada más el sesgo, que da z; después la": "Two steps, not one: first the weighted sum plus the bias, which gives z; then the", "activación": "activation", "H, el interruptor que convierte z en respuesta. Más adelante, al entrenar capas ocultas, ese interruptor brusco se suavizará y pasará a ser la sigmoide σ.": "H, the switch that turns z into an answer. Later, when training hidden layers, that abrupt switch will be smoothed into the sigmoid σ.", "La corrección — cómo aprende": "The correction — how it learns", "Solo tras un error: empuja pesos y sesgo en la dirección que habría acertado. Si acierta, y − ŷ = 0 y no se toca nada.": "Only after an error: it pushes the weights and bias in the direction that would have got this example right. If it is already right, y − ŷ = 0 and nothing is touched.", "y = respuesta correcta · ŷ = respuesta de la neurona · H = activación (interruptor) · η = tamaño del paso": "y = correct answer · ŷ = the neuron’s answer · H = activation (switch) · η = step size (learning rate)", "¿Por qué importa que aprenda en vez de obedecer una regla escrita?": "Why does it matter that it learns instead of obeying a written rule?", "Porque hay problemas cuya solución no sabemos escribir como una lista de instrucciones: reconocer una cara, entender una frase o distinguir un gato de un perro no caben en un «si pasa esto, haz lo otro» sin miles de excepciones. En esos casos no programamos la respuesta; programamos": "Because there are problems whose solution we cannot write as a list of instructions: recognising a face, understanding a sentence or telling a cat from a dog do not fit into an “if this happens, do that” without thousands of exceptions. In those cases we do not program the answer; we program", "cómo aprender de ejemplos": "how to learn from examples", ": una arquitectura, una medida del error y una regla de corrección. La máquina ajusta sus pesos hasta encontrar por sí misma una solución que funciona también con ejemplos nuevos. Esa es la idea que nació con el perceptrón y que hoy, a otra escala, sostiene a la IA moderna. Y hay algo más: en la programación tradicional, quien escribe la solución es el cuello de botella, porque la máquina solo puede hacer lo que una persona supo explicarle paso a paso. Cuando la máquina aprende, explora el espacio de soluciones con una capacidad de cálculo y de memoria que supera la nuestra, y eso no sustituye a la inteligencia humana: la potencia. El cuello de botella no desaparece, se desplaza: pasa a estar en elegir bien el problema, los ejemplos y qué cuenta como acierto. Y como su capacidad de procesamiento es muy superior a la nuestra, además podemos jugar al ensayo y error a una escala imposible para una persona: probar diez entornos, diez configuraciones o diez conjuntos de ejemplos, equivocarnos en nueve y quedarnos con lo que el décimo enseña. Equivocarse deja de ser un fracaso caro y pasa a ser parte del método, siempre que el ensayo ocurra en un entorno seguro y el juicio humano verifique el resultado antes de llevarlo al mundo real.": ": an architecture, a measure of error and a correction rule. The machine adjusts its weights until it finds, by itself, a solution that also works on new examples. That is the idea born with the perceptron which today, at another scale, underpins modern AI. And there is more: in traditional programming, whoever writes the solution is the bottleneck, because the machine can only do what a person was able to explain to it step by step. When the machine learns, it explores the space of solutions with a computing and memory capacity far beyond ours, and that does not replace human intelligence: it amplifies it. The bottleneck does not disappear, it moves: it now lies in choosing the problem, the examples and what counts as success. And since its processing capacity is so much greater than ours, we can also play at trial and error on a scale impossible for a person: try ten environments, ten configurations or ten sets of examples, get nine wrong and keep what the tenth teaches. Getting it wrong stops being an expensive failure and becomes part of the method, provided the trial happens in a safe environment and human judgement checks the result before taking it into the real world.", "01 · EL SIMULADOR": "01 · THE SIMULATOR", "Una sola neurona que aprende de sus errores": "A single neuron that learns from its mistakes", "Esto es, reducido a dos entradas, lo que hacía el programa del 704. Cada punto es un ejemplo con su respuesta correcta:": "This is, reduced to two inputs, what the 704 program did. Each point is an example with its correct answer:", "naranja = clase 1": "orange = class 1", "azul = clase 0": "blue = class 0", ". La neurona calcula": ". The neuron computes", "y responde 1 si": "and answers 1 if", ", 0 si no. La línea del mapa es la": ", 0 otherwise. The line on the map is the", "frontera": "decision boundary", ": el conjunto de puntos donde": ": the set of points where", ". A un lado responde 1; al otro, 0. Entrénala y mira cómo la línea se mueve sola.": ". On one side it answers 1; on the other, 0. Train it and watch the line move by itself.", "Dos grupos": "Two groups", "AND (y)": "AND", "OR (o)": "OR", "XOR (o exclusivo)": "XOR (exclusive or)", "Círculo": "Circle", "clase 1 (respuesta: sí)": "class 1 (answer: yes)", "clase 0 (respuesta: no)": "class 0 (answer: no)", "— frontera (z = 0)": "— decision boundary (z = 0)", "⟶ ejes de coordenadas x₁, x₂": "⟶ coordinate axes x₁, x₂", "◎ ejemplo en curso": "◎ current example", "ejemplos vistos": "examples seen", "vueltas (épocas)": "epochs", "errores ahora": "errors now", "acierto": "accuracy", "Un ejemplo →": "One example →", "Una vuelta entera": "One full epoch", "Ejecutar": "Run", "Reiniciar pesos": "Reset weights", "peso w₁": "weight w₁", "peso w₂": "weight w₂", "sesgo b": "bias b", "paso η": "step η", "Mueve los pesos a mano y observa qué hace cada uno:": "Move the weights by hand and see what each one does:", "y": "and", "giran la frontera;": "rotate the boundary;", "la desplaza. Eso es todo lo que el entrenamiento puede tocar.": "shifts it. That is all training can touch.", "La regla de aprendizaje, entera": "The learning rule, in full", "si acierta: no tocar nada": "if correct: touch nothing", "si falla: w ← w + η·(y − ŷ)·x": "if wrong: w ← w + η·(y − ŷ)·x", "Es decir: empuja los pesos en la dirección que habría acertado este ejemplo. Nada más. No hay ninguna otra instrucción «inteligente» en el programa.": "That is: push the weights in the direction that would have got this example right. Nothing more. There is no other “intelligent” instruction in the program.", "Cuándo funciona seguro": "When it is guaranteed to work", "Si los dos grupos se pueden separar con una recta, esta regla": "If the two groups can be separated by a straight line, this rule", "siempre": "always", "acaba encontrándola, en un número finito de errores. Es el teorema de convergencia del perceptrón, y fue el resultado que entusiasmó a Rosenblatt. Pruébalo con «Dos grupos», AND y OR.": "ends up finding it, after a finite number of errors. That is the perceptron convergence theorem, the result that fired Rosenblatt’s enthusiasm. Try it with “Two groups”, AND and OR.", "Cuándo no puede, aunque insistas": "When it cannot, however long you insist", "Con XOR o con el círculo, ninguna recta separa los grupos. La neurona corregirá eternamente, dando vueltas sin llegar nunca a cero errores. No es que entrene mal:": "With XOR or the circle, no straight line separates the groups. The neuron will correct itself forever, going round in circles without ever reaching zero errors. It is not that it trains badly:", "la respuesta correcta no existe dentro de lo que una sola capa puede dibujar": "the correct answer does not exist within what a single layer can draw", ". Ahí entran las capas.": ". That is where layers come in.", "02 · EL CONCEPTO QUE FALTABA": "02 · THE MISSING CONCEPT", "Qué es una capa, en concreto": "What a layer is, concretely", "Una": "A", "capa": "layer", "no es una neurona ni un piso de un edificio. Es un": "is not a neuron or a floor of a building. It is a", "grupo de neuronas que trabajan en paralelo sobre la misma descripción de los datos y producen una descripción nueva": "group of neurons working in parallel on the same description of the data and producing a new description", ". La siguiente capa ya no mira los datos originales: mira esa descripción nueva. Apilar capas es, por tanto,": ". The next layer no longer looks at the original data: it looks at that new description. Stacking layers is therefore", "redescribir el problema varias veces": "redescribing the problem several times over", ", y cada redescripción puede hacer más fácil la decisión final.": ", and each redescription can make the final decision easier.", "El perceptrón de Rosenblatt tenía": "Rosenblatt’s perceptron had", "una sola capa que aprendía": "a single layer that learned", ": una única redescripción ajustable entre la entrada y la respuesta. Por eso su frontera era, forzosamente, una recta. Añade capas ocultas y juega con el ancho:": ": one adjustable redescription between input and answer. That is why its boundary was, of necessity, a straight line. Add hidden layers and play with the width:", "0 ocultas (perceptrón)": "0 hidden (perceptron)", "1 oculta": "1 hidden", "2 ocultas": "2 hidden", "3 ocultas": "3 hidden", "ancho": "width", "El ancho es cuántas neuronas trabajan en paralelo en cada capa oculta: cuántas preguntas distintas se hacen a la vez sobre la misma descripción.": "The width is how many neurons work in parallel in each hidden layer: how many different questions are asked at once about the same description.", "capas que aprenden": "layers that learn", "parámetros": "parameters", "recta": "straight line", "frontera posible": "possible boundary", "La frase que lo resume:": "The sentence that sums it up:", "una capa oculta no decide;": "a hidden layer does not decide;", "prepara": "it prepares", ". Convierte las entradas originales en rasgos intermedios («¿está a la izquierda?», «¿hay un borde aquí?») de modo que la última capa, que sigue dibujando una recta, la dibuja sobre un mapa donde el problema ya es separable. La frontera final se tuerce no porque la última neurona sea más lista, sino porque": ". It turns the original inputs into intermediate features (“is it on the left?”, “is there an edge here?”) so that the last layer, which still draws a straight line, draws it on a map where the problem is already separable. The final boundary bends not because the last neuron is cleverer, but because", "el mapa sobre el que traza su recta ha sido deformado por las capas anteriores": "the map on which it draws its line has been warped by the previous layers", "Y un matiz de conteo que genera mucha confusión: la capa de entrada no transforma nada, solo presenta los datos. Por eso, cuando se dice «red de una capa» o «red profunda de 50 capas», se cuentan las capas con pesos que aprenden, no la entrada. El perceptrón: una. Un modelo de lenguaje actual: decenas o cientos, cada una redescribiendo la anterior.": "And a counting nuance that causes much confusion: the input layer transforms nothing, it only presents the data. So when people say “one-layer network” or “deep network of 50 layers”, they count the layers with weights that learn, not the input. The perceptron: one. A current language model: dozens or hundreds, each redescribing the previous one.", "Ancho ≠ profundidad": "Width ≠ depth", "Mil neuronas en una sola capa hacen mil preguntas sobre los datos en bruto, pero la decisión sigue siendo una combinación directa de ellos.": "A thousand neurons in a single layer ask a thousand questions about the raw data, but the decision is still a direct combination of them.", "La profundidad es otra cosa: preguntas sobre las respuestas de preguntas anteriores.": "Depth is something else: questions about the answers to earlier questions.", "Esa composición —rasgos de rasgos de rasgos— es lo que permite fronteras con esquinas, curvas y regiones cerradas, y en redes grandes, conceptos cada vez más abstractos.": "That composition —features of features of features— is what allows boundaries with corners, curves and closed regions, and in large networks, ever more abstract concepts.", "Por qué no bastaba con saberlo": "Why knowing it was not enough", "Ya en los años 60 se sospechaba que una capa oculta resolvía XOR. El problema era entrenarla: si la red falla,": "Already in the 1960s it was suspected that a hidden layer solved XOR. The problem was training it: if the network fails,", "¿qué parte de la culpa tiene cada neurona escondida?": "how much of the blame belongs to each hidden neuron?", "La regla de Rosenblatt solo sabe corregir la neurona que da la respuesta. Repartir la culpa hacia atrás —la retropropagación, popularizada en 1986— fue la pieza que faltaba durante casi dos décadas.": "Rosenblatt’s rule only knows how to correct the neuron that gives the answer. Distributing the blame backwards —backpropagation, popularised in 1986— was the missing piece for almost two decades.", "03 · LA PRUEBA DE FUEGO": "03 · THE ACID TEST", "XOR: el problema de dos bits que tumbó al perceptrón": "XOR: the two-bit problem that brought down the perceptron", "XOR responde 1 cuando las entradas son": "XOR answers 1 when the inputs are", "distintas": "different", "y 0 cuando son": "and 0 when they are", "iguales": "the same", ". Es el problema más pequeño que una sola capa no puede resolver. Cambia las entradas y compara las dos máquinas: a la izquierda, el mejor intento de una capa; a la derecha, la misma neurona de salida precedida de una capa oculta de dos neuronas, con los pesos puestos a mano para que veas el mecanismo.": ". It is the smallest problem a single layer cannot solve. Change the inputs and compare the two machines: on the left, the best attempt of one layer; on the right, the same output neuron preceded by a hidden layer of two neurons, with the weights set by hand so you can see the mechanism.", "Una capa (perceptrón)": "One layer (perceptron)", "Pesos w₁=1, w₂=1, b=−0,5. En realidad esto es un OR: acierta en 3 de 4 casos. Girar la recta solo traslada el fallo a otra esquina; ninguna recta acierta las cuatro.": "Weights w₁=1, w₂=1, b=−0.5. In fact this is an OR: it gets 3 of 4 cases right. Rotating the line only moves the failure to another corner; no straight line gets all four right.", "Con una capa oculta de 2 neuronas": "With a hidden layer of 2 neurons", "Cada neurona oculta responde a una subpregunta: h₁ detecta «solo x₁» y h₂ detecta «solo x₂». La salida ya solo tiene que decir «sí si alguna de las dos». Problema redescrito, problema fácil.": "Each hidden neuron answers a sub-question: h₁ detects “only x₁” and h₂ detects “only x₂”. The output then only has to say “yes if either of the two”. Problem redescribed, problem made easy.", "La geometría del asunto.": "The geometry of the matter.", "Los naranjas están en esquinas opuestas. Una sola recta no puede dejarlos a un lado y a los azules al otro: es imposible, no difícil. Con dos neuronas ocultas hay": "The orange points sit in opposite corners. A single straight line cannot leave them on one side and the blue ones on the other: it is impossible, not merely hard. With two hidden neurons there are", "dos rectas": "two straight lines", ", y la región naranja pasa a ser la unión de dos esquinas.": ", and the orange region becomes the union of two corners.", "Generaliza: cada neurona oculta aporta, a grandes rasgos, un corte recto adicional, y las capas siguientes combinan esos cortes en regiones cada vez más complejas.": "Generalise: each hidden neuron contributes, roughly speaking, one additional straight cut, and the following layers combine those cuts into ever more complex regions.", "Una capa, una recta. Muchas capas, casi cualquier forma.": "One layer, one straight line. Many layers, almost any shape.", "Eso es, exactamente, lo que suponen las capas.": "That is, exactly, what layers amount to.", "h₁ «solo x₁»": "h₁ “only x₁”", "h₂ «solo x₂»": "h₂ “only x₂”", "salida": "output", "Entrénala tú: XOR aprendiendo con retropropagación": "Train it yourself: XOR learning with backpropagation", "Arriba los pesos estaban puestos a mano. Aquí no: la red": "Above, the weights were set by hand. Here they are not: the network", "2 entradas → 2 neuronas ocultas → 1 salida": "2 inputs → 2 hidden neurons → 1 output", "parte de pesos pequeños, casi al azar (fijos, para que puedas repetir el experimento), y tiene que encontrar la solución corrigiéndose ejemplo a ejemplo, igual que en el simulador de arriba. La única diferencia de fondo es que el interruptor brusco se sustituye por una": "starts from small, almost random weights (fixed, so you can repeat the experiment), and has to find the solution by correcting itself example by example, just as in the simulator above. The only fundamental difference is that the abrupt switch is replaced by a", "sigmoide suave": "smooth sigmoid", ", σ(z) = 1/(1+e": ", σ(z) = 1/(1+e", "). Ojo: la sigmoide no es solo un truco para corregir errores,": "). Mind you: the sigmoid is not just a trick for correcting errors,", "forma parte de la máquina que responde": "it is part of the machine that answers", ": h₁, h₂ y ŷ salen de ella también cuando la red ya está entrenada y solo se le presentan ejemplos. Lo que ocurre es que, además, al ser suave permite repartir la culpa del error, porque su derivada dice «cuánto» corregir en cada peso, y un escalón no da esa información.": ": h₁, h₂ and ŷ come out of it also when the network is already trained and is merely shown examples. What happens is that, being smooth, it also allows the blame for the error to be distributed, because its derivative says “how much” to correct each weight, and a step function gives no such information.", "¿Por qué aparece justo ahora y antes no hacía falta?": "Why does it appear just now, and why was it not needed before?", "Porque el problema ha cambiado. Con una sola neurona, la que responde es la misma que se corrige: si falla, se sabe en qué dirección empujar sus pesos, y el interruptor brusco basta. Con neuronas ocultas, en cambio, hay que corregir pesos cuyo efecto sobre la respuesta es indirecto, a través de otra neurona. Para calcular ese efecto hace falta una activación suave y derivable. Si los pesos de XOR se ponen a mano, el interruptor brusco sigue bastando para representar la solución; la sigmoide aparece cuando queremos que sea la máquina quien encuentre esos pesos aprendiendo.": "Because the problem has changed. With a single neuron, the one that answers is the same one that gets corrected: if it fails, we know which way to push its weights, and the abrupt switch is enough. With hidden neurons, by contrast, we must correct weights whose effect on the answer is indirect, through another neuron. Computing that effect requires a smooth, differentiable activation function. If the XOR weights are set by hand, the abrupt switch still suffices to represent the solution; the sigmoid appears when we want the machine itself to find those weights by learning.", "Pintar en el mapa:": "Draw on the map:", "z (salida)": "z (output)", "XOR = 1 (distintas)": "XOR = 1 (different)", "XOR = 0 (iguales)": "XOR = 0 (same)", "curvas de nivel, con el": "contour lines, with", "grueso y etiquetado": "thick and labelled", "El sombreado es lo que la red responde en cada punto del plano: naranja si ŷ > 0,5, azul si ŷ < 0,5, y más intenso cuanto más segura está. Encima van pintadas las": "The shading is what the network answers at each point of the plane: orange if ŷ > 0.5, blue if ŷ < 0.5, and more intense the more confident it is. Drawn on top are the", "curvas de nivel": "contour lines", "de las tres funciones: cada curva une los puntos del plano donde la función vale lo mismo, como las curvas de un mapa topográfico, y la curva gruesa es el nivel": "of the three functions: each curve joins the points of the plane where the function takes the same value, like the contours of a topographic map, and the thick curve is level", "Fíjate en la diferencia:": "Notice the difference:", "y z": "and z", "son planos": "are planes", "sobre el mapa, así que sus curvas de nivel son rectas paralelas entre sí. En cambio": "over the map, so their contour lines are parallel straight lines. By contrast,", "z no es un plano, es una superficie que se tuerce": "z is not a plane, it is a surface that bends", ", porque ya no es una suma directa de x₁ y x₂: es una suma de sigmoides de z": ", because it is no longer a direct sum of x₁ and x₂: it is a sum of sigmoids of z", ". Y su curva de nivel": ". And its contour line", ", la frontera de decisión donde ŷ = 0,5, ya no puede ser una sola recta: si lo fuera, XOR sería imposible, como en el perceptrón de una capa. Al entrenar verás esa curva doblarse y desdoblarse en dos ramas que encierran la banda azul. Ahí está todo el truco de la capa oculta. Puedes apagar cada familia de curvas con las casillas de arriba para verlas por separado.": ", the decision boundary where ŷ = 0.5, can no longer be a single straight line: if it were, XOR would be impossible, as in the single-layer perceptron. As it trains you will see that curve bend and split into two branches enclosing the blue band. That is the whole trick of the hidden layer. You can switch each family of curves off with the checkboxes above to see them separately.", "ejemplos": "examples", "vueltas": "epochs", "pérdida media": "mean loss", "Cargar la solución": "Load the solution", "1,50": "1.50", "La solución, escrita entera": "The solution, written out in full", "Con interruptores exactos, la solución que ya viste es:": "With exact switches, the solution you have already seen is:", "h₁ = H(x₁ − x₂ − 0,5)": "h₁ = H(x₁ − x₂ − 0.5)", "«solo x₁»": "“only x₁”", "h₂ = H(−x₁ + x₂ − 0,5)": "h₂ = H(−x₁ + x₂ − 0.5)", "«solo x₂»": "“only x₂”", "ŷ = H(h₁ + h₂ − 0,5)": "ŷ = H(h₁ + h₂ − 0.5)", "«sí si alguna de las dos»": "“yes if either of the two”", "Para poder entrenarla con retropropagación se usa la misma idea con sigmoides pronunciadas, multiplicando por 10: h₁ = σ(10x₁ − 10x₂ − 5), h₂ = σ(−10x₁ + 10x₂ − 5), ŷ = σ(10h₁ + 10h₂ − 5). El botón": "To train it with backpropagation, the same idea is used with steep sigmoids, multiplying by 10: h₁ = σ(10x₁ − 10x₂ − 5), h₂ = σ(−10x₁ + 10x₂ − 5), ŷ = σ(10h₁ + 10h₂ − 5). The button", "«Cargar la solución»": "“Load the solution”", "pone esos pesos en la red de arriba para que veas el mapa y los números ya resueltos.": "puts those weights into the network above so you can see the map and the numbers already solved.", "Y un aviso honesto: si la entrenas desde cero, la red puede llegar a": "And an honest warning: if you train it from scratch, the network may arrive at", "otros pesos distintos": "different weights", "que también aciertan las cuatro esquinas. No hay una única solución; hay muchas, y la retropropagación encuentra una, no necesariamente la que un humano escribiría.": "that also get the four corners right. There is no single solution; there are many, and backpropagation finds one of them, not necessarily the one a human would write.", "Los cuatro casos con los pesos actuales": "The four cases with the current weights", "Esta tabla se recalcula con cada ejemplo: es la foto completa de lo que la red sabe ahora mismo.": "This table is recomputed with every example: it is the complete picture of what the network knows right now.", "clase": "class", "La": "The", "es el promedio de ½(y−ŷ)² en los cuatro casos: vale 0 solo si ŷ coincide exactamente con la respuesta en todos. Clasificar bien las cuatro esquinas llega antes que bajar la pérdida casi a cero; lo segundo es la red ganando seguridad.": "is the average of ½(y−ŷ)² over the four cases: it is 0 only if ŷ exactly matches the answer in all of them. Classifying the four corners correctly comes before bringing the loss almost to zero; the latter is the network gaining confidence.", "04 · EL DISEÑO ORIGINAL": "04 · THE ORIGINAL DESIGN", "La paradoja: tres grupos de unidades, una sola capa que aprendía": "The paradox: three groups of units, a single layer that learned", "Rosenblatt no dibujó una neurona solitaria. Su diseño, y la máquina Mark I que se construyó después (presentada en 1960), tenía tres grupos:": "Rosenblatt did not draw a lone neuron. His design, and the Mark I machine built afterwards (presented in 1960), had three groups:", "sensoriales,": "sensory,", "de asociación y": "association, and", "de respuesta. Entonces, ¿por qué se dice que era «de una sola capa»? Porque": "response. So why is it called “single-layer”? Because", "solo un conjunto de pesos se ajustaba con la experiencia": "only one set of weights was adjusted from experience", "Unidades S — la «retina»": "S units — the “retina”", "Fotocélulas en una cuadrícula de 20×20 en el Mark I. En la simulación del 704, los patrones entraban por tarjetas perforadas. Solo perciben; no deciden.": "Photocells in a 20×20 grid in the Mark I. In the 704 simulation, patterns came in on punched cards. They only perceive; they do not decide.", "fijo, al azar": "fixed, random", "cableado aleatorio, decidido antes de aprender y nunca corregido": "random wiring, decided before learning and never corrected", "Unidades A — asociación": "A units — association", "Cada una miraba unas pocas fotocélulas al azar y se encendía si su suma superaba un umbral. Es el antepasado de la capa oculta… pero": "Each one looked at a few photocells at random and switched on if their sum exceeded a threshold. It is the ancestor of the hidden layer… but", "nadie le enseñaba nada": "nobody taught it anything", ": sus conexiones eran fijas.": ": its connections were fixed.", "aprende": "learns", "pesos ajustados tras cada error; en el Mark I, potenciómetros girados por motores": "weights adjusted after each error; in the Mark I, potentiometers turned by motors", "Unidades R — respuesta": "R units — response", "Sumaban las unidades A encendidas, cada una por su peso, y daban el veredicto. Aquí, y solo aquí, estaba el aprendizaje.": "They summed the A units that were on, each multiplied by its weight, and delivered the verdict. Here, and only here, was the learning.", "La lección:": "The lesson:", "contar capas no es contar grupos de unidades, es contar": "counting layers is not counting groups of units, it is counting", "transformaciones ajustables": "adjustable transformations", ". El perceptrón tenía una capa oculta en el dibujo, pero como estaba congelada, a efectos de lo que podía aprender era una red de una sola capa: un único juego de pesos entre una descripción fija de la imagen y la respuesta. Las redes modernas se distinguen justo en que": ". The perceptron had a hidden layer in the drawing, but since it was frozen, as far as what it could learn it was a single-layer network: one set of weights between a fixed description of the image and the answer. Modern networks are distinguished precisely by the fact that", "todas": "all", "sus capas aprenden, coordinadas por la retropropagación.": "their layers learn, coordinated by backpropagation.", "Lo que el programa del 704 hacía, en pseudocódigo de hoy": "What the 704 program did, in today’s pseudocode", "Fíjate en lo que": "Notice what is", "no": "not", "hay en el bucle: ninguna regla sobre izquierdas y derechas, ninguna representación del significado de la tarjeta. La regularidad «la marca está a la izquierda» no está escrita en ninguna parte; queda": "in the loop: no rule about lefts and rights, no representation of what the card means. The regularity “the mark is on the left” is written nowhere; it ends up", "comprimida en los valores de los pesos": "compressed into the values of the weights", "tras corregir error tras error. Esa es la idea que, a otra escala, sigue viva en cada modelo actual.": "after correcting error upon error. That is the idea which, at another scale, lives on in every current model.", "05 · HISTORIA BREVE": "05 · A BRIEF HISTORY", "Del entusiasmo al invierno, y de vuelta": "From enthusiasm to winter, and back", "La neurona lógica": "The logical neuron", "McCulloch y Pitts describen una neurona artificial de umbral: suma entradas y se enciende o no. Sin aprendizaje todavía.": "McCulloch and Pitts describe an artificial threshold neuron: it sums its inputs and switches on or not. No learning yet.", "Rosenblatt y el IBM 704": "Rosenblatt and the IBM 704", "Frank Rosenblatt añade la regla de aprendizaje y simula el perceptrón en un IBM 704. En julio de 1958 se presenta a la prensa: aprende izquierda/derecha en unos 50 intentos.": "Frank Rosenblatt adds the learning rule and simulates the perceptron on an IBM 704. In July 1958 it is presented to the press: it learns left/right in about 50 attempts.", "Mark I, la máquina": "Mark I, the machine", "El diseño se construye en hardware: 400 fotocélulas, 512 unidades de asociación y pesos que son potenciómetros movidos por motores. Hoy está en el Smithsonian.": "The design is built in hardware: 400 photocells, 512 association units and weights that are potentiometers driven by motors. Today it is in the Smithsonian.", "Minsky y Papert": "Minsky and Papert", "Su libro": "Their book", "demuestra con rigor los límites de una sola capa —XOR entre ellos—. La financiación se enfría: primer invierno de la IA.": "rigorously proves the limits of a single layer —XOR among them—. Funding cools: the first AI winter.", "Retropropagación": "Backpropagation", "Rumelhart, Hinton y Williams popularizan el método para repartir la culpa del error entre capas ocultas. Las capas, por fin, aprenden todas.": "Rumelhart, Hinton and Williams popularise the method for distributing the blame for the error among hidden layers. At last, all the layers learn.", "06 · COMPRUÉBALO": "06 · CHECK YOURSELF", "Tres preguntas para cerrar el círculo": "Three questions to close the circle", "1. En el simulador, XOR nunca llega a cero errores. ¿Por qué?": "1. In the simulator, XOR never reaches zero errors. Why?", "Porque el paso η es demasiado grande": "Because the step η is too large", "Porque ninguna recta separa las esquinas opuestas": "Because no straight line separates the opposite corners", "Porque hacen falta más ejemplos de entrenamiento": "Because more training examples are needed", "Exacto:": "Exactly:", "no es un problema de entrenamiento ni de datos. La solución no existe en el espacio de rectas que una sola capa puede dibujar. Por eso el perceptrón corrige eternamente.": "it is not a training or data problem. The solution does not exist in the space of straight lines a single layer can draw. That is why the perceptron corrects itself forever.", "2. ¿Qué hace, en esencia, una capa oculta?": "2. What does a hidden layer do, in essence?", "Decide la respuesta final con más precisión": "It decides the final answer more precisely", "Guarda en memoria los ejemplos de entrenamiento": "It stores the training examples in memory", "Redescribe los datos en rasgos intermedios que facilitan la decisión": "It redescribes the data into intermediate features that make the decision easier", "Eso es:": "That’s it:", "no decide ni memoriza ejemplos; transforma la descripción. La última capa sigue trazando una recta, pero sobre un mapa deformado donde el problema ya es separable.": "it neither decides nor memorises examples; it transforms the description. The last layer still draws a straight line, but on a warped map where the problem is already separable.", "3. El Mark I tenía unidades S, A y R. ¿Por qué se dice que era de «una sola capa»?": "3. The Mark I had S, A and R units. Why is it called “single-layer”?", "Porque solo los pesos A→R se ajustaban con la experiencia": "Because only the A→R weights were adjusted from experience", "Porque las tres clases de unidades estaban en el mismo armario": "Because the three kinds of units were in the same cabinet", "Porque solo tenía una neurona de respuesta": "Because it had only one response neuron", "Correcto:": "Correct:", "las conexiones S→A eran fijas y aleatorias. Contar capas es contar transformaciones que aprenden, no grupos de unidades en el dibujo.": "the S→A connections were fixed and random. Counting layers means counting transformations that learn, not groups of units in the drawing.", "La síntesis, en tus términos": "The synthesis, in your terms", "El programa del IBM 704 no contenía ninguna idea sobre izquierdas y derechas. Contenía una suma, un umbral y una regla de corrección. La «magia» no estaba en la fórmula —matemática pura, relación inequívoca entre entrada y salida— sino en que": "The IBM 704 program contained no idea about lefts and rights. It contained a sum, a threshold and a correction rule. The “magic” was not in the formula —pure mathematics, an unambiguous relation between input and output— but in the fact that", "corregir errores contra ejemplos reales obliga a los pesos a comprimir la regularidad que hay en esos ejemplos": "correcting errors against real examples forces the weights to compress the regularity present in those examples", "Y las capas son el grado de libertad que faltaba:": "And layers are the missing degree of freedom:", "cada capa es una redescripción aprendida de los datos": "each layer is a learned redescription of the data", ". Una sola redescripción solo permite fronteras rectas; varias, compuestas, permiten casi cualquier forma. No añaden comprensión: añaden": ". A single redescription only allows straight boundaries; several, composed, allow almost any shape. They add no understanding: they add", "capacidad de forma": "capacity for shape", ". Lo que se hace con esa capacidad lo decide, como en 1958, el entrenamiento contra los hechos.": ". What is done with that capacity is decided, as in 1958, by training against the facts.", "Reconstrucción didáctica: el simulador usa 2 entradas y salidas 0/1 (equivalente a la formulación ±1 de la época) para que la frontera se pueda ver. El perceptrón histórico trabajaba con cientos de entradas.": "A teaching reconstruction: the simulator uses 2 inputs and 0/1 outputs (equivalent to the ±1 formulation of the time) so the boundary can be seen. The historical perceptron worked with hundreds of inputs.", "Fuentes: Rosenblatt, F. (1958). «The perceptron: A probabilistic model for information storage and organization in the brain».": "Sources: Rosenblatt, F. (1958). “The perceptron: A probabilistic model for information storage and organization in the brain”.", ", 65(6), 386–408. ·": ", 65(6), 386–408. ·", "Cornell Chronicle: la presentación de 1958 con el IBM 704": "Cornell Chronicle: the 1958 presentation with the IBM 704"};
+  var EN_ATTR={"Recorrido": "Tour", "Decálogo: las dos fórmulas para trabajar": "Decalogue: the two formulas to work with", "Conjunto de ejemplos": "Set of examples", "Mapa de ejemplos y frontera de decisión de la neurona": "Map of examples and the neuron’s decision boundary", "Registro de entrenamiento, estilo impresora del 704": "Training log, 704 printer style", "Capas ocultas": "Hidden layers", "Diagrama de la red según el número de capas ocultas": "Diagram of the network according to the number of hidden layers", "Entradas XOR": "XOR inputs", "Geometría de XOR: ejes de coordenadas x₁ y x₂, con dos esquinas naranjas separadas por dos rectas": "XOR geometry: coordinate axes x₁ and x₂, with two orange corners separated by two straight lines", "Tabla de verdad XOR": "XOR truth table", "Funciones a pintar en el mapa XOR": "Functions to draw on the XOR map", "Mapa XOR con ejes de coordenadas, regiones de decisión y curvas de nivel de z sub h1, z sub h2 y z de salida": "XOR map with coordinate axes, decision regions and contour lines of z sub h1, z sub h2 and output z", "Paso de aprendizaje eta": "Learning rate eta", "Cálculo completo del último ejemplo, hacia delante y hacia atrás": "Full calculation of the last example, forward and backward", "Pesos actuales de la red XOR": "Current weights of the XOR network", "Registro de entrenamiento XOR": "XOR training log", "Los cuatro casos XOR con los pesos actuales de la red entrenable": "The four XOR cases with the current weights of the trainable network"};
+  var CODE_EN_HTML="<span class=\"cm\">-- There were no neurons inside the 704: there were numbers in memory\n-- and this loop. This is, in essence, all the “software”.</span>\nweights ← small random values\nrepeat for each example card:\n    z ← sum of (input × weight) + bias\n    answer ← 1 if z &gt; 0, otherwise 0\n    if answer ≠ correct_answer:\n        weights ← weights + η · (correct − answer) · inputs\n        bias ← bias + η · (correct − answer)";
+  var staticNodes=[],staticAttrs=[];
+  var codeEl=document.querySelector(".code"),codeES=codeEl?codeEl.innerHTML:null;
+  (function captureStatic(){
+    var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;
+    while((n=walker.nextNode())){
+      if(n.parentElement&&n.parentElement.closest(".code,script,style"))continue;
+      var key=n.nodeValue.replace(/\s+/g," ").trim();
+      if(key)staticNodes.push({node:n,orig:n.nodeValue,key:key});
+    }
+    document.querySelectorAll("[aria-label],[title]").forEach(function(el){
+      ["aria-label","title"].forEach(function(a){
+        if(el.hasAttribute(a))staticAttrs.push({el:el,attr:a,orig:el.getAttribute(a)});
+      });
+    });
+  })();
+  function applyStatic(){
+    document.documentElement.lang=LANG;
+    document.title=L("Perceptrón IBM 704 — simulador","IBM 704 Perceptron — simulator");
+    staticNodes.forEach(function(it){
+      if(LANG==="en"&&EN_TEXT[it.key]!==undefined){
+        var lead=it.orig.match(/^\s*/)[0],trail=it.orig.match(/\s*$/)[0];
+        it.node.nodeValue=lead+EN_TEXT[it.key]+trail;
+      }else it.node.nodeValue=it.orig;
+    });
+    staticAttrs.forEach(function(it){
+      it.el.setAttribute(it.attr,LANG==="en"&&EN_ATTR[it.orig]!==undefined?EN_ATTR[it.orig]:it.orig);
+    });
+    if(codeEl)codeEl.innerHTML=LANG==="en"?CODE_EN_HTML:codeES;
+    var be=$("langEs"),bn=$("langEn");
+    if(be&&bn){
+      be.setAttribute("aria-pressed",LANG==="es"?"true":"false");
+      bn.setAttribute("aria-pressed",LANG==="en"?"true":"false");
+    }
+  }
+  var rerenderLang=null;
+  function setLang(lang){
+    LANG=lang==="en"?"en":"es";
+    try{localStorage.setItem("perceptron-lang",LANG);}catch(e){}
+    try{
+      var u=new URL(location.href);
+      u.searchParams.set("lang",LANG);
+      history.replaceState(null,"",u);
+    }catch(e){}
+    applyStatic();
+    if(rerenderLang)rerenderLang();
+  }
+  $("langEs").addEventListener("click",function(){setLang("es");});
+  $("langEn").addEventListener("click",function(){setLang("en");});
+  var fmt=function(n,d){ if(d===undefined)d=2; var s=n.toFixed(d); if(parseFloat(s)===0)s=(0).toFixed(d); return LANG==="en"?s:s.replace(".",","); };
 
   /* ---------- hero decoration ---------- */
   var lights=$("lights"), holes=$("holes"), seed=7;
@@ -824,22 +897,43 @@ repetir con cada tarjeta de ejemplo:
     circle:{pts:circle(),range:[-0.08,1.08],desc:"<strong>Círculo:</strong> naranja dentro, azul fuera. La frontera correcta es una curva cerrada; una recta no puede cerrarse. Mismo muro que XOR, con otra forma."}
   };
 
+  DATASETS.blobs.name=["Dos grupos","Two groups"];
+  DATASETS.blobs.descEn="<strong>Two separable groups.</strong> Like the left and right cards: there is a straight line that separates them. Train it and check that the neuron always finds it, wherever it starts from.";
+  DATASETS.and.name=["AND (y)","AND"];
+  DATASETS.and.descEn="<strong>AND:</strong> answers 1 only if x\u2081=1 <em>and</em> x\u2082=1. Three blue points and one orange in the corner. One straight line is enough: separate it.";
+  DATASETS.or.name=["OR (o)","OR"];
+  DATASETS.or.descEn="<strong>OR:</strong> answers 1 if x\u2081=1 <em>or</em> x\u2082=1 (or both). Also separable with a straight line, in a different position.";
+  DATASETS.xor.name=["XOR (o exclusivo)","XOR (exclusive or)"];
+  DATASETS.xor.descEn="<strong>XOR:</strong> answers 1 if the inputs are <em>different</em>. The orange points end up in opposite corners. Train as long as you like: it will never reach zero errors.";
+  DATASETS.circle.name=["C\u00edrculo","Circle"];
+  DATASETS.circle.descEn="<strong>Circle:</strong> orange inside, blue outside. The correct boundary is a closed curve; a straight line cannot close. The same wall as XOR, in a different shape.";
+  var dsName=function(){return DATASETS[dsKey].name[LANG==="en"?1:0];};
+  var dsDescHTML=function(){return LANG==="en"?DATASETS[dsKey].descEn:DATASETS[dsKey].desc;};
+
   /* ---------- simulator state ---------- */
   var dsKey="blobs", W=[0.4,-0.3], B=0.1, LR=0.4;
-  var idx=0, steps=0, epochs=0, updates=0, current=-1, running=false, timer=null, runCount=0, recountTimer=null;
+  var idx=0, steps=0, epochs=0, updates=0, current=-1, running=false, timer=null, runCount=0, recountTimer=null, simLast=null;
   var canvas=$("plane"), ctx=canvas.getContext("2d");
 
   function pts(){return DATASETS[dsKey].pts;}
   function predict(p){ return (W[0]*p.x+W[1]*p.y+B)>0?1:0; }
   function errors(){ return pts().filter(function(p){return predict(p)!==p.c;}).length; }
 
-  function logLine(html,cls){
-    var log=$("log"), div=document.createElement("div");
-    if(cls)div.className=cls;
-    div.innerHTML=html;
-    log.appendChild(div);
-    while(log.children.length>60)log.removeChild(log.firstChild);
+  var simLogEntries=[];
+  function renderSimLog(){
+    var log=$("log");log.innerHTML="";
+    simLogEntries.forEach(function(en){
+      var div=document.createElement("div");
+      if(en.cls)div.className=en.cls;
+      div.innerHTML=typeof en.html==="function"?en.html():en.html;
+      log.appendChild(div);
+    });
     log.scrollTop=log.scrollHeight;
+  }
+  function logLine(html,cls){
+    simLogEntries.push({html:html,cls:cls});
+    while(simLogEntries.length>60)simLogEntries.shift();
+    renderSimLog();
   }
 
   function draw(){
@@ -881,7 +975,7 @@ repetir con cada tarjeta de ejemplo:
     /* marcas y números en ambos ejes */
     ctx.font="12px 'IBM Plex Mono',monospace";
     [0,0.5,1].forEach(function(v){
-      var label=v===0.5?"0,5":String(v);
+      var label=v===0.5?fmt(0.5,1):String(v);
       ctx.beginPath();ctx.moveTo(X(v),Y(0)-4);ctx.lineTo(X(v),Y(0)+4);ctx.stroke();
       ctx.beginPath();ctx.moveTo(X(0)-4,Y(v));ctx.lineTo(X(0)+4,Y(v));ctx.stroke();
       ctx.textAlign="center";
@@ -923,11 +1017,12 @@ repetir con cada tarjeta de ejemplo:
   }
 
   function syncUI(last){
+    simLast=last||null;
     var e=errors(), n=pts().length;
     $("stStep").textContent=steps;
     $("stEpoch").textContent=epochs;
     $("stErr").textContent=e+" / "+n;
-    $("stAcc").textContent=Math.round((n-e)/n*100)+" %";
+    $("stAcc").textContent=Math.round((n-e)/n*100)+(LANG==="en"?"%":" %");
     $("slW1").value=Math.max(-2,Math.min(2,W[0]));
     $("slW2").value=Math.max(-2,Math.min(2,W[1]));
     $("slB").value=Math.max(-2,Math.min(2,B));
@@ -937,13 +1032,13 @@ repetir con cada tarjeta de ejemplo:
     $("outLR").textContent=fmt(LR);
     var st=$("status");
     if(e===0){
-      st.textContent="✓ Separados: la frontera acierta todos los ejemplos. Eso es todo lo que el perceptrón promete… cuando la recta existe.";
+      st.textContent=L("✓ Separados: la frontera acierta todos los ejemplos. Eso es todo lo que el perceptrón promete… cuando la recta existe.","✓ Separated: the boundary gets every example right. That is all the perceptron promises… when the straight line exists.");
       st.className="status good";
     }else if(steps>0&&(dsKey==="xor"||dsKey==="circle")){
-      st.textContent="Sigue fallando "+e+" de "+n+". No es falta de vueltas: ninguna recta puede con este problema. La salida está en la sección 2.";
+      st.textContent=L("Sigue fallando ","Still getting ")+e+L(" de "," of ")+n+L(". No es falta de vueltas: ninguna recta puede con este problema. La salida está en la sección 2."," wrong. It is not a lack of epochs: no straight line can handle this problem. The way out is in section 2.");
       st.className="status bad";
     }else{
-      st.textContent=e+" de "+n+" ejemplos caen al lado equivocado de la frontera (con borde rojo).";
+      st.textContent=e+L(" de "," of ")+n+L(" ejemplos caen al lado equivocado de la frontera (con borde rojo)."," examples fall on the wrong side of the boundary (red outline).");
       st.className="status";
     }
     if(last){
@@ -959,27 +1054,27 @@ repetir con cada tarjeta de ejemplo:
       var f3=function(v){return fmt(v,3);};
       var err=last.p.c-last.yhat, corr;
       if(err===0){
-        corr="<br><span class='dim'>corrección:</span> <span class='ok'>ninguna</span> — como ŷ = y, el error y−ŷ = 0 y Δw = η·0·x = 0, así que no hay nada que empujar. Los pesos quedan como estaban: w₁="+f3(last.w[0])+", w₂="+f3(last.w[1])+", b="+f3(last.b)+".";
+        corr="<br><span class='dim'>"+L("corrección:","correction:")+"</span> <span class='ok'>"+L("ninguna","none")+"</span> — "+L("como ŷ = y, el error y−ŷ = 0 y Δw = η·0·x = 0, así que no hay nada que empujar. Los pesos quedan como estaban:","since ŷ = y, the error y−ŷ = 0 and Δw = η·0·x = 0, so there is nothing to push. The weights stay as they were:")+" w₁="+f3(last.w[0])+", w₂="+f3(last.w[1])+", b="+f3(last.b)+".";
       }else{
         var dw1=LR*err*last.p.x, dw2=LR*err*last.p.y, db=LR*err;
-        corr="<br><span class='dim'>corrección paso a paso — error y−ŷ = "+last.p.c+"−"+last.yhat+" = "+err+", paso η = "+f3(LR)+":</span>"+
+        corr="<br><span class='dim'>"+L("corrección paso a paso — error y−ŷ = ","step-by-step correction — error y−ŷ = ")+last.p.c+"−"+last.yhat+" = "+err+L(", paso η = ",", step η = ")+f3(LR)+":</span>"+
           "<br>Δw₁ = η·(y−ŷ)·x₁ = ("+f3(LR)+")·("+err+")·("+f3(last.p.x)+") = <b>"+f3(dw1)+"</b>"+
-          "<br>w₁: "+f3(last.w[0])+" + ("+f3(dw1)+") = <b>"+f3(last.w[0]+dw1)+"</b> <span class='dim'>(antes → después)</span>"+
+          "<br>w₁: "+f3(last.w[0])+" + ("+f3(dw1)+") = <b>"+f3(last.w[0]+dw1)+"</b> <span class='dim'>"+L("(antes → después)","(before → after)")+"</span>"+
           "<br>Δw₂ = η·(y−ŷ)·x₂ = ("+f3(LR)+")·("+err+")·("+f3(last.p.y)+") = <b>"+f3(dw2)+"</b>"+
-          "<br>w₂: "+f3(last.w[1])+" + ("+f3(dw2)+") = <b>"+f3(last.w[1]+dw2)+"</b> <span class='dim'>(antes → después)</span>"+
-          "<br>Δb = η·(y−ŷ) = ("+f3(LR)+")·("+err+") = <b>"+f3(db)+"</b> <span class='dim'>(el sesgo no multiplica por x: su «entrada» es siempre 1)</span>"+
-          "<br>b: "+f3(last.b)+" + ("+f3(db)+") = <b>"+f3(last.b+db)+"</b> <span class='dim'>(antes → después)</span>";
+          "<br>w₂: "+f3(last.w[1])+" + ("+f3(dw2)+") = <b>"+f3(last.w[1]+dw2)+"</b> <span class='dim'>"+L("(antes → después)","(before → after)")+"</span>"+
+          "<br>Δb = η·(y−ŷ) = ("+f3(LR)+")·("+err+") = <b>"+f3(db)+"</b> <span class='dim'>"+L("(el sesgo no multiplica por x: su «entrada» es siempre 1)","(the bias does not multiply by x: its “input” is always 1)")+"</span>"+
+          "<br>b: "+f3(last.b)+" + ("+f3(db)+") = <b>"+f3(last.b+db)+"</b> <span class='dim'>"+L("(antes → después)","(before → after)")+"</span>";
       }
       $("formula").innerHTML=
-        "ejemplo: x₁="+fmt(last.p.x)+", x₂="+fmt(last.p.y)+" &nbsp;<span class='dim'>(respuesta correcta: "+last.p.c+")</span><br>"+
+        L("ejemplo: ","example: ")+"x₁="+fmt(last.p.x)+", x₂="+fmt(last.p.y)+" &nbsp;<span class='dim'>"+L("(respuesta correcta: ","(correct answer: ")+last.p.c+")</span><br>"+
         "z = ("+fmt(last.w[0])+")·("+fmt(last.p.x)+") + ("+fmt(last.w[1])+")·("+fmt(last.p.y)+") + ("+fmt(last.b)+") = <b>"+fmt(last.z)+"</b><br>"+
-        "responde ŷ = "+last.yhat+" &nbsp;→&nbsp; "+(last.yhat===last.p.c
-          ?"<span class='ok'>correcto: no se toca nada</span>"
-          :"<span class='ko'>error: toca corregir los pesos</span>")+
+        L("responde ŷ = ","answers ŷ = ")+last.yhat+" &nbsp;→&nbsp; "+(last.yhat===last.p.c
+          ?"<span class='ok'>"+L("correcto: no se toca nada","correct: touch nothing")+"</span>"
+          :"<span class='ko'>"+L("error: toca corregir los pesos","error: time to correct the weights")+"</span>")+
         corr+
-        "<br><span class='dim'>recuento tras este ejemplo, con los pesos "+(last.yhat===last.p.c?"sin tocar":"ya corregidos")+", sobre los "+n+" ejemplos:</span> <b>"+e+" / "+n+" errores ahora</b>";
+        "<br><span class='dim'>"+L("recuento tras este ejemplo, con los pesos ","recount after this example, with the weights ")+(last.yhat===last.p.c?L("sin tocar","untouched"):L("ya corregidos","already corrected"))+L(", sobre los ",", over the ")+n+L(" ejemplos:"," examples:")+"</span> <b>"+e+" / "+n+L(" errores ahora"," errors now")+"</b>";
     }else{
-      $("formula").innerHTML="z = w₁x₁ + w₂x₂ + b = ("+fmt(W[0])+")·x₁ + ("+fmt(W[1])+")·x₂ + ("+fmt(B)+")<br><span class='dim'>Pulsa «Un ejemplo» y mira el cálculo completo, con su corrección si falla.</span>";
+      $("formula").innerHTML="z = w₁x₁ + w₂x₂ + b = ("+fmt(W[0])+")·x₁ + ("+fmt(W[1])+")·x₂ + ("+fmt(B)+")<br><span class='dim'>"+L("Pulsa «Un ejemplo» y mira el cálculo completo, con su corrección si falla.","Press “One example” and watch the full calculation, with its correction if it fails.")+"</span>";
     }
     draw();
   }
@@ -998,13 +1093,14 @@ repetir con cada tarjeta de ejemplo:
        no solo al completar la vuelta. syncUI() repite este mismo cálculo
        para pintar el contador «errores ahora» y el acierto. */
     var eNow=errors(), nNow=pts().length;
+    var sNow=steps;
     if(yhat!==p.c){
-      logLine("ej. "+steps+"  ("+fmt(p.x)+","+fmt(p.y)+") z="+fmt(z)+" ŷ="+yhat+" y="+p.c+"  → ERROR, corrijo pesos · recuento: "+eNow+"/"+nNow+" errores ahora","ko");
+      logLine(function(){return L("ej. ","ex. ")+sNow+"  ("+fmt(p.x)+","+fmt(p.y)+") z="+fmt(z)+" ŷ="+yhat+" y="+p.c+"  → "+L("ERROR, corrijo pesos · recuento: ","ERROR, correcting weights · recount: ")+eNow+"/"+nNow+L(" errores ahora"," errors now");},"ko");
     }else{
-      logLine("ej. "+steps+"  ("+fmt(p.x)+","+fmt(p.y)+") z="+fmt(z)+" ŷ="+yhat+" y="+p.c+"  → correcto · recuento: "+eNow+"/"+nNow+" errores ahora","ok");
+      logLine(function(){return L("ej. ","ex. ")+sNow+"  ("+fmt(p.x)+","+fmt(p.y)+") z="+fmt(z)+" ŷ="+yhat+" y="+p.c+"  → "+L("correcto · recuento: ","correct · recount: ")+eNow+"/"+nNow+L(" errores ahora"," errors now");},"ok");
     }
     idx++;
-    if(idx>=pts().length){idx=0;epochs++;logLine("— vuelta "+epochs+" completa · errores ahora: "+errors()+" · correcciones totales: "+updates+" —","dim");}
+    if(idx>=pts().length){idx=0;epochs++;var epNow=epochs,erNow=errors(),upNow=updates;logLine(function(){return L("— vuelta ","— epoch ")+epNow+L(" completa · errores ahora: "," complete · errors now: ")+erNow+L(" · correcciones totales: "," · total corrections: ")+upNow+" —";},"dim");}
     syncUI({p:p,w:wBefore,b:bBefore,z:z,yhat:yhat});
     if(errors()===0&&running)stopRun();
   }
@@ -1013,14 +1109,14 @@ repetir con cada tarjeta de ejemplo:
     running=false;
     if(timer)clearInterval(timer);
     timer=null;
-    $("btnRun").textContent="Ejecutar";
+    $("btnRun").textContent=L("Ejecutar","Run");
   }
   function resetWeights(announce){
     stopRun();
     W=[0.4,-0.3];B=0.1;idx=0;steps=0;epochs=0;updates=0;current=-1;runCount=0;
-    $("log").innerHTML="";
-    logLine("IBM 704 · SIMULACIÓN DEL PERCEPTRÓN","dim");
-    logLine("pesos iniciales: w₁=0,40  w₂=−0,30  b=0,10","dim");
+    simLogEntries=[];
+    logLine(function(){return L("IBM 704 · SIMULACIÓN DEL PERCEPTRÓN","IBM 704 · PERCEPTRON SIMULATION");},"dim");
+    logLine(function(){return L("pesos iniciales: w₁=","initial weights: w₁=")+fmt(0.4)+"  w₂="+fmt(-0.3)+"  b="+fmt(0.1);},"dim");
     if(announce)logLine(announce,"dim");
     syncUI(null);
   }
@@ -1030,8 +1126,8 @@ repetir con cada tarjeta de ejemplo:
       document.querySelectorAll("[data-ds]").forEach(function(b){b.setAttribute("aria-pressed","false");});
       btn.setAttribute("aria-pressed","true");
       dsKey=btn.getAttribute("data-ds");
-      $("dsDesc").innerHTML=DATASETS[dsKey].desc;
-      resetWeights("conjunto cargado: "+btn.textContent.trim());
+      $("dsDesc").innerHTML=dsDescHTML();
+      resetWeights(function(){return L("conjunto cargado: ","dataset loaded: ")+dsName();});
     });
   });
   $("btnStep").addEventListener("click",function(){stopRun();step();});
@@ -1043,13 +1139,13 @@ repetir con cada tarjeta de ejemplo:
   $("btnRun").addEventListener("click",function(){
     if(running){stopRun();return;}
     running=true;runCount=0;
-    $("btnRun").textContent="Pausar";
+    $("btnRun").textContent=L("Pausar","Pause");
     timer=setInterval(function(){
       step();runCount++;
-      if(runCount>=240){stopRun();logLine("— pausa automática tras 240 ejemplos —","dim");}
+      if(runCount>=240){stopRun();logLine(function(){return L("— pausa automática tras 240 ejemplos —","— automatic pause after 240 examples —");},"dim");}
     },420);
   });
-  $("btnReset").addEventListener("click",function(){resetWeights("pesos reiniciados");});
+  $("btnReset").addEventListener("click",function(){resetWeights(function(){return L("pesos reiniciados","weights reset");});});
   [["slW1",function(v){W[0]=v;}],["slW2",function(v){W[1]=v;}],["slB",function(v){B=v;}]].forEach(function(pair){
     $(pair[0]).addEventListener("input",function(ev){
       stopRun();pair[1](parseFloat(ev.target.value));current=-1;syncUI(null);
@@ -1058,8 +1154,8 @@ repetir con cada tarjeta de ejemplo:
   $("slLR").addEventListener("input",function(ev){LR=parseFloat(ev.target.value);$("outLR").textContent=fmt(LR);});
   window.addEventListener("resize",draw);
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
-  $("dsDesc").innerHTML=DATASETS[dsKey].desc;
-  resetWeights("conjunto cargado: Dos grupos");
+  $("dsDesc").innerHTML=dsDescHTML();
+  resetWeights(function(){return L("conjunto cargado: ","dataset loaded: ")+dsName();});
 
   /* ---------- layers explorer ---------- */
   var hidden=0, width=3;
@@ -1070,6 +1166,14 @@ repetir con cada tarjeta de ejemplo:
     h1:["Oculta 1 — primeros rasgos","Cada neurona traza su propio corte recto sobre los datos («¿a la izquierda de esta línea?»). Juntas redescriben el punto como una lista de rasgos."],
     h2:["Oculta 2 — rasgos de rasgos","Combina los rasgos anteriores en otros más elaborados («esquina», «borde», «parte de…»). La frontera gana esquinas y regiones."],
     h3:["Oculta 3 — composición profunda","Más niveles de composición: descripciones cada vez más abstractas y fronteras de forma casi arbitraria."]
+  };
+  var ROLE_TEXT_EN={
+    input:["Input (x\u2081, x\u2082)","The data as it arrives. This layer neither transforms nor learns: it only presents."],
+    out0:["Output — the only one that learns","It draws a straight line over the raw data. If the problem is not separable by a straight line, no weights can save it."],
+    outN:["Output","It still draws a straight line, but over the features handed to it by the previous layer, not over the raw data."],
+    h1:["Hidden 1 — first features","Each neuron draws its own straight cut over the data (“to the left of this line?”). Together they redescribe the point as a list of features."],
+    h2:["Hidden 2 — features of features","It combines the previous features into more elaborate ones (“corner”, “edge”, “part of…”). The boundary gains corners and regions."],
+    h3:["Hidden 3 — deep composition","More levels of composition: ever more abstract descriptions and boundaries of almost arbitrary shape."]
   };
   function drawNet(){
     var svg=$("netSvg");
@@ -1088,9 +1192,9 @@ repetir con cada tarjeta de ejemplo:
       pos[c].forEach(function(a){pos[c+1].forEach(function(b){
         s+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="var(--line)" stroke-width="1.4"/>';
       });});
-    var labels=["ENTRADA"];
-    for(var h=1;h<=hidden;h++)labels.push("OCULTA "+h);
-    labels.push("SALIDA");
+    var labels=[L("ENTRADA","INPUT")];
+    for(var h=1;h<=hidden;h++)labels.push(L("OCULTA ","HIDDEN ")+h);
+    labels.push(L("SALIDA","OUTPUT"));
     pos.forEach(function(col,ci){
       col.forEach(function(p){
         var fill=ci===0?"var(--panel2)":(ci===cols.length-1?"var(--teal-soft)":"var(--amber-soft)");
@@ -1105,13 +1209,14 @@ repetir con cada tarjeta de ejemplo:
     for(var c2=0;c2<cols.length-1;c2++)params+=(cols[c2]+1)*cols[c2+1];
     $("lyTrain").textContent=hidden+1;
     $("lyParams").textContent=params;
-    $("lyFront").textContent=hidden===0?"recta":(hidden===1?"con esquinas":"casi libre");
+    $("lyFront").textContent=hidden===0?L("recta","straight line"):(hidden===1?L("con esquinas","with corners"):L("casi libre","almost free"));
 
-    var roles=[ROLE_TEXT.input];
-    if(hidden>=1)roles.push(ROLE_TEXT.h1);
-    if(hidden>=2)roles.push(ROLE_TEXT.h2);
-    if(hidden>=3)roles.push(ROLE_TEXT.h3);
-    roles.push(hidden===0?ROLE_TEXT.out0:ROLE_TEXT.outN);
+    var RT=LANG==="en"?ROLE_TEXT_EN:ROLE_TEXT;
+    var roles=[RT.input];
+    if(hidden>=1)roles.push(RT.h1);
+    if(hidden>=2)roles.push(RT.h2);
+    if(hidden>=3)roles.push(RT.h3);
+    roles.push(hidden===0?RT.out0:RT.outN);
     $("roleList").innerHTML=roles.map(function(r){
       return "<li><b>"+r[0]+"</b><span>"+r[1]+"</span></li>";
     }).join("");
@@ -1138,15 +1243,15 @@ repetir con cada tarjeta de ejemplo:
     var goal=x1!==x2?1:0;
     $("swX1").textContent="x₁ = "+x1; $("swX1").setAttribute("aria-pressed",x1===1?"true":"false");
     $("swX2").textContent="x₂ = "+x2; $("swX2").setAttribute("aria-pressed",x2===1?"true":"false");
-    $("xorGoal").textContent="XOR("+x1+","+x2+") debe dar "+goal+(goal===1?" (distintas)":" (iguales)");
+    $("xorGoal").textContent="XOR("+x1+","+x2+")"+L(" debe dar "," should give ")+goal+(goal===1?L(" (distintas)"," (different)"):L(" (iguales)"," (same)"));
 
     var zS=x1+x2-0.5, yS=zS>0?1:0;
     $("xorSingle").innerHTML=
       '<div class="stack">'+unitHTML(x1,"x₁")+unitHTML(x2,"x₂")+'</div>'+
-      '<span class="arrow">— w=(1,1), b=−0,5 →</span>'+
+      '<span class="arrow">— w=(1,1), b=−'+fmt(0.5,1)+' →</span>'+
       unitHTML(yS,"ŷ","out"+(yS!==goal?" wrong":""));
     var vS=$("xorSingleVerdict");
-    vS.textContent=yS===goal?"✓ Acierta este caso… pero prueba con (1,1).":"✗ Falla: con (1,1) esta recta responde 1 y XOR exige 0.";
+    vS.textContent=yS===goal?L("✓ Acierta este caso… pero prueba con (1,1).","✓ It gets this case right… but try (1,1)."):L("✗ Falla: con (1,1) esta recta responde 1 y XOR exige 0.","✗ It fails: with (1,1) this line answers 1 and XOR requires 0.");
     vS.className="xor-verdict "+(yS===goal?"good":"bad");
 
     var h1=(x1-x2-0.5)>0?1:0, h2=(-x1+x2-0.5)>0?1:0;
@@ -1154,11 +1259,11 @@ repetir con cada tarjeta de ejemplo:
     $("xorHidden").innerHTML=
       '<div class="stack">'+unitHTML(x1,"x₁")+unitHTML(x2,"x₂")+'</div>'+
       '<span class="arrow">→</span>'+
-      '<div class="stack">'+unitHTML(h1,"h₁ solo x₁")+unitHTML(h2,"h₂ solo x₂")+'</div>'+
+      '<div class="stack">'+unitHTML(h1,"h₁ "+L("solo x₁","only x₁"))+unitHTML(h2,"h₂ "+L("solo x₂","only x₂"))+'</div>'+
       '<span class="arrow">→</span>'+
       unitHTML(yH,"ŷ","out");
     var vH=$("xorHiddenVerdict");
-    vH.textContent="✓ Acierta. Y acierta en las cuatro combinaciones: la capa oculta ha convertido un problema imposible en uno trivial.";
+    vH.textContent=L("✓ Acierta. Y acierta en las cuatro combinaciones: la capa oculta ha convertido un problema imposible en uno trivial.","✓ Correct. And correct on all four combinations: the hidden layer has turned an impossible problem into a trivial one.");
     vH.className="xor-verdict good";
 
     var rows=[[0,0],[0,1],[1,0],[1,1]].map(function(p){
@@ -1177,7 +1282,7 @@ repetir con cada tarjeta de ejemplo:
   var XT_INIT={W:[[0.8,-0.6],[-0.5,0.9]],b:[0.1,-0.2],v:[0.7,-0.8],c:0};
   var XT_SOLUTION={W:[[10,-10],[-10,10]],b:[-5,-5],v:[10,10],c:-5};
   var xtP=null, xtLR=1.5, xtIdx=0, xtSteps=0, xtEpochs=0, xtCurrent=-1;
-  var xtRunning=false, xtTimer=null, xtRunEpochs=0, xtLastLoggedEpoch=-1;
+  var xtRunning=false, xtTimer=null, xtRunEpochs=0, xtLastLoggedEpoch=-1, xtLast=null, xtPlaceholder=null;
   var xtCanvas=$("xorPlane"), xtCtx=xtCanvas.getContext("2d");
   var xtClone=function(p){return {W:[p.W[0].slice(),p.W[1].slice()],b:p.b.slice(),v:p.v.slice(),c:p.c};};
   var xtSig=function(z){return 1/(1+Math.exp(-z));};
@@ -1199,19 +1304,27 @@ repetir con cada tarjeta de ejemplo:
     });
     return {errors:errors,loss:loss/XT_DATA.length};
   }
-  function xtLogLine(html,cls){
-    var log=$("xtLog"),div=document.createElement("div");
-    if(cls)div.className=cls;
-    div.innerHTML=html;
-    log.appendChild(div);
-    while(log.children.length>80)log.removeChild(log.firstChild);
+  var xtLogEntries=[];
+  function renderXtLog(){
+    var log=$("xtLog");log.innerHTML="";
+    xtLogEntries.forEach(function(en){
+      var div=document.createElement("div");
+      if(en.cls)div.className=en.cls;
+      div.innerHTML=typeof en.html==="function"?en.html():en.html;
+      log.appendChild(div);
+    });
     log.scrollTop=log.scrollHeight;
+  }
+  function xtLogLine(html,cls){
+    xtLogEntries.push({html:html,cls:cls});
+    while(xtLogEntries.length>80)xtLogEntries.shift();
+    renderXtLog();
   }
   function xtWeightsHTML(){
     return "<span class='dim'>h₁:</span> w₁₁="+xtF3(xtP.W[0][0])+" · w₁₂="+xtF3(xtP.W[0][1])+" · b₁="+xtF3(xtP.b[0])+"<br>"+
       "<span class='dim'>h₂:</span> w₂₁="+xtF3(xtP.W[1][0])+" · w₂₂="+xtF3(xtP.W[1][1])+" · b₂="+xtF3(xtP.b[1])+"<br>"+
-      "<span class='dim'>salida:</span> v₁="+xtF3(xtP.v[0])+" · v₂="+xtF3(xtP.v[1])+" · b₃="+xtF3(xtP.c)+
-      "<br><span class='dim'>w₁₁ es el peso de x₁ hacia h₁, w₁₂ el de x₂ hacia h₁, y así con h₂; v₁ y v₂ llevan h₁ y h₂ a la salida.</span>";
+      "<span class='dim'>"+L("salida:","output:")+"</span> v₁="+xtF3(xtP.v[0])+" · v₂="+xtF3(xtP.v[1])+" · b₃="+xtF3(xtP.c)+
+      "<br><span class='dim'>"+L("w₁₁ es el peso de x₁ hacia h₁, w₁₂ el de x₂ hacia h₁, y así con h₂; v₁ y v₂ llevan h₁ y h₂ a la salida.","w₁₁ is the weight from x₁ to h₁, w₁₂ the one from x₂ to h₁, and likewise for h₂; v₁ and v₂ carry h₁ and h₂ to the output.")+"</span>";
   }
   function xtTruthHTML(){
     return XT_DATA.map(function(d,i){
@@ -1255,7 +1368,7 @@ repetir con cada tarjeta de ejemplo:
     xtCtx.beginPath();xtCtx.moveTo(X(0),9);xtCtx.lineTo(X(0)-5,20);xtCtx.lineTo(X(0)+5,20);xtCtx.closePath();xtCtx.fill();
     xtCtx.font="12px 'IBM Plex Mono',monospace";
     [0,0.5,1].forEach(function(v){
-      var label=v===0.5?"0,5":String(v);
+      var label=v===0.5?fmt(0.5,1):String(v);
       xtCtx.beginPath();xtCtx.moveTo(X(v),Y(0)-4);xtCtx.lineTo(X(v),Y(0)+4);xtCtx.stroke();
       xtCtx.beginPath();xtCtx.moveTo(X(0)-4,Y(v));xtCtx.lineTo(X(0)+4,Y(v));xtCtx.stroke();
       xtCtx.textAlign="center";xtCtx.fillText(label,X(v),Math.min(size-4,Y(0)+18));
@@ -1380,29 +1493,29 @@ repetir con cada tarjeta de ejemplo:
   function xtCalcHTML(last){
     var d=last.d,f=last.f,before=last.before;
     var cls=f.o>0.5?1:0;
-    var html="<span class='dim'>ejemplo:</span> x₁="+d.x[0]+", x₂="+d.x[1]+" &nbsp;<span class='dim'>(XOR debe dar y="+d.y+")</span>"+
-      "<br><span class='dim'>hacia delante — capa oculta:</span>"+
+    var html="<span class='dim'>"+L("ejemplo:","example:")+"</span> x₁="+d.x[0]+", x₂="+d.x[1]+" &nbsp;<span class='dim'>"+L("(XOR debe dar y=","(XOR should give y=")+d.y+")</span>"+
+      "<br><span class='dim'>"+L("hacia delante — capa oculta:","forward pass — hidden layer:")+"</span>"+
       "<br>z<sub>h₁</sub> = ("+xtF3(before.W[0][0])+")·"+d.x[0]+" + ("+xtF3(before.W[0][1])+")·"+d.x[1]+" + ("+xtF3(before.b[0])+") = <b>"+xtF3(f.zh[0])+"</b> → h₁ = σ(z<sub>h₁</sub>) = <b>"+xtF3(f.h[0])+"</b>"+
       "<br>z<sub>h₂</sub> = ("+xtF3(before.W[1][0])+")·"+d.x[0]+" + ("+xtF3(before.W[1][1])+")·"+d.x[1]+" + ("+xtF3(before.b[1])+") = <b>"+xtF3(f.zh[1])+"</b> → h₂ = σ(z<sub>h₂</sub>) = <b>"+xtF3(f.h[1])+"</b>"+
-      "<br><span class='dim'>hacia delante — salida:</span>"+
+      "<br><span class='dim'>"+L("hacia delante — salida:","forward pass — output:")+"</span>"+
       "<br>z = ("+xtF3(before.v[0])+")·("+xtF3(f.h[0])+") + ("+xtF3(before.v[1])+")·("+xtF3(f.h[1])+") + ("+xtF3(before.c)+") = <b>"+xtF3(f.zo)+"</b> → ŷ = σ(z) = <b>"+xtF3(f.o)+"</b>"+
-      "<br>clase = "+cls+" &nbsp;→&nbsp; "+(cls===d.y?"<span class='ok'>acierta la esquina</span>":"<span class='ko'>falla la esquina</span>")+
-      " &nbsp;<span class='dim'>error e = y−ŷ = "+d.y+"−"+xtF3(f.o)+" = <b>"+xtF3(last.e)+"</b> (aunque acierte, si ŷ no es exactamente y, sigue habiendo algo que corregir)</span>"+
-      "<br><span class='dim'>hacia atrás — primero la salida, con paso η="+xtF3(xtLR)+":</span>"+
-      "<br>δ<sub>salida</sub> = e·ŷ·(1−ŷ) = ("+xtF3(last.e)+")·("+xtF3(f.o)+")·("+xtF3(1-f.o)+") = <b>"+xtF3(last.dOut)+"</b>"+
-      "<br>Δv₁ = η·δ<sub>salida</sub>·h₁ = <b>"+xtF3(last.dv[0])+"</b> → v₁: "+xtF3(before.v[0])+" → <b>"+xtF3(xtP.v[0])+"</b>"+
-      "<br>Δv₂ = η·δ<sub>salida</sub>·h₂ = <b>"+xtF3(last.dv[1])+"</b> → v₂: "+xtF3(before.v[1])+" → <b>"+xtF3(xtP.v[1])+"</b>"+
-      "<br>Δb₃ = η·δ<sub>salida</sub> = <b>"+xtF3(last.dc)+"</b> → b₃: "+xtF3(before.c)+" → <b>"+xtF3(xtP.c)+"</b>";
+      "<br>"+L("clase","class")+" = "+cls+" &nbsp;→&nbsp; "+(cls===d.y?"<span class='ok'>"+L("acierta la esquina","gets the corner right")+"</span>":"<span class='ko'>"+L("falla la esquina","gets the corner wrong")+"</span>")+
+      " &nbsp;<span class='dim'>"+L("error e = y−ŷ = ","error e = y−ŷ = ")+d.y+"−"+xtF3(f.o)+" = <b>"+xtF3(last.e)+"</b> "+L("(aunque acierte, si ŷ no es exactamente y, sigue habiendo algo que corregir)","(even when it is right, if ŷ is not exactly y, there is still something to correct)")+"</span>"+
+      "<br><span class='dim'>"+L("hacia atrás — primero la salida, con paso η=","backward pass — first the output, with step η=")+xtF3(xtLR)+":</span>"+
+      "<br>δ<sub>"+L("salida","out")+"</sub> = e·ŷ·(1−ŷ) = ("+xtF3(last.e)+")·("+xtF3(f.o)+")·("+xtF3(1-f.o)+") = <b>"+xtF3(last.dOut)+"</b>"+
+      "<br>Δv₁ = η·δ<sub>"+L("salida","out")+"</sub>·h₁ = <b>"+xtF3(last.dv[0])+"</b> → v₁: "+xtF3(before.v[0])+" → <b>"+xtF3(xtP.v[0])+"</b>"+
+      "<br>Δv₂ = η·δ<sub>"+L("salida","out")+"</sub>·h₂ = <b>"+xtF3(last.dv[1])+"</b> → v₂: "+xtF3(before.v[1])+" → <b>"+xtF3(xtP.v[1])+"</b>"+
+      "<br>Δb₃ = η·δ<sub>"+L("salida","out")+"</sub> = <b>"+xtF3(last.dc)+"</b> → b₃: "+xtF3(before.c)+" → <b>"+xtF3(xtP.c)+"</b>";
     for(var j=0;j<2;j++){
       var sub=j===0?"₁":"₂";
-      html+="<br><span class='dim'>hacia atrás — neurona oculta h"+sub+" (su culpa llega a través de v"+sub+", el peso que la conecta con la salida):</span>"+
-        "<br>δ<sub>h"+sub+"</sub> = δ<sub>salida</sub>·v"+sub+"·h"+sub+"·(1−h"+sub+") = ("+xtF3(last.dOut)+")·("+xtF3(before.v[j])+")·("+xtF3(f.h[j])+")·("+xtF3(1-f.h[j])+") = <b>"+xtF3(last.dh[j])+"</b>"+
+      html+="<br><span class='dim'>"+L("hacia atrás — neurona oculta h","backward pass — hidden neuron h")+sub+L(" (su culpa llega a través de v"," (its blame arrives through v")+sub+L(", el peso que la conecta con la salida):",", the weight connecting it to the output):")+"</span>"+
+        "<br>δ<sub>h"+sub+"</sub> = δ<sub>"+L("salida","out")+"</sub>·v"+sub+"·h"+sub+"·(1−h"+sub+") = ("+xtF3(last.dOut)+")·("+xtF3(before.v[j])+")·("+xtF3(f.h[j])+")·("+xtF3(1-f.h[j])+") = <b>"+xtF3(last.dh[j])+"</b>"+
         "<br>Δw"+sub+"₁ = η·δ<sub>h"+sub+"</sub>·x₁ = <b>"+xtF3(last.dW[j][0])+"</b> → w"+sub+"₁: "+xtF3(before.W[j][0])+" → <b>"+xtF3(xtP.W[j][0])+"</b>"+
         "<br>Δw"+sub+"₂ = η·δ<sub>h"+sub+"</sub>·x₂ = <b>"+xtF3(last.dW[j][1])+"</b> → w"+sub+"₂: "+xtF3(before.W[j][1])+" → <b>"+xtF3(xtP.W[j][1])+"</b>"+
         "<br>Δb"+sub+" = η·δ<sub>h"+sub+"</sub> = <b>"+xtF3(last.db[j])+"</b> → b"+sub+": "+xtF3(before.b[j])+" → <b>"+xtF3(xtP.b[j])+"</b>";
     }
     var m=xtMetrics();
-    html+="<br><span class='dim'>recuento tras este ejemplo, con los pesos ya corregidos:</span> <b>"+m.errors+" / 4 errores</b> · pérdida media <b>"+xtF3(m.loss)+"</b>";
+    html+="<br><span class='dim'>"+L("recuento tras este ejemplo, con los pesos ya corregidos:","recount after this example, with the weights already corrected:")+"</span> <b>"+m.errors+" / 4 "+L("errores","errors")+"</b> · "+L("pérdida media","mean loss")+" <b>"+xtF3(m.loss)+"</b>";
     return html;
   }
   function xtSync(last,placeholder){
@@ -1414,20 +1527,20 @@ repetir con cada tarjeta de ejemplo:
     $("xtOutLR").textContent=fmt(xtLR);
     var st=$("xtStatus");
     if(m.errors===0&&m.loss<0.01){
-      st.textContent="✓ XOR resuelto: las cuatro esquinas bien y pérdida media por debajo de 0,01. La capa oculta ha aprendido sola una redescripción que separa el problema.";
+      st.textContent=L("✓ XOR resuelto: las cuatro esquinas bien y pérdida media por debajo de ","✓ XOR solved: all four corners right and mean loss below ")+fmt(0.01)+L(". La capa oculta ha aprendido sola una redescripción que separa el problema.",". The hidden layer has learned by itself a redescription that separates the problem.");
       st.className="status good";
     }else if(m.errors===0){
-      st.textContent="Ya clasifica bien las cuatro esquinas. Si sigues entrenando, la pérdida seguirá bajando: es la red ganando seguridad.";
+      st.textContent=L("Ya clasifica bien las cuatro esquinas. Si sigues entrenando, la pérdida seguirá bajando: es la red ganando seguridad.","It already classifies all four corners correctly. If you keep training, the loss will keep falling: that is the network gaining confidence.");
       st.className="status good";
     }else if(xtSteps>0){
-      st.textContent="Todavía falla "+m.errors+" de 4 esquinas. Es normal que haya una meseta larga al principio y que luego la pérdida caiga de golpe: las rectas ocultas tardan en colocarse.";
+      st.textContent=L("Todavía falla ","It still gets ")+m.errors+L(" de 4 esquinas. Es normal que haya una meseta larga al principio y que luego la pérdida caiga de golpe: las rectas ocultas tardan en colocarse."," of 4 corners wrong. A long plateau at first, then a sudden drop in the loss, is normal: the hidden lines take time to settle into place.");
       st.className="status";
     }else{
-      st.textContent="Pesos iniciales pequeños, casi al azar: la red aún no sabe nada de XOR. Dale a «Un ejemplo» y mira el cálculo completo, o a «Ejecutar» y observa el mapa.";
+      st.textContent=L("Pesos iniciales pequeños, casi al azar: la red aún no sabe nada de XOR. Dale a «Un ejemplo» y mira el cálculo completo, o a «Ejecutar» y observa el mapa.","Small, almost random initial weights: the network knows nothing about XOR yet. Press “One example” and watch the full calculation, or “Run” and observe the map.");
       st.className="status";
     }
-    if(last)$("xtCalc").innerHTML=xtCalcHTML(last);
-    else if(placeholder)$("xtCalc").innerHTML=placeholder;
+    if(last){xtLast=last;xtPlaceholder=null;$("xtCalc").innerHTML=xtCalcHTML(last);}
+    else if(placeholder){xtLast=null;xtPlaceholder=placeholder;$("xtCalc").innerHTML=typeof placeholder==="function"?placeholder():placeholder;}
     $("xtWeights").innerHTML=xtWeightsHTML();
     $("xtTruthBody").innerHTML=xtTruthHTML();
     xtDrawPlane();
@@ -1448,12 +1561,13 @@ repetir con cada tarjeta de ejemplo:
     var last={d:d,f:f,before:before,e:e,dOut:dOut,dh:dh,dv:dv,dc:dc,dW:dW,db:db};
     if(logIt){
       var m=xtMetrics(),cls=f.o>0.5?1:0;
-      xtLogLine("ej. "+xtSteps+"  ("+d.x[0]+","+d.x[1]+") h₁="+xtF3(f.h[0])+" h₂="+xtF3(f.h[1])+" ŷ="+xtF3(f.o)+" y="+d.y+" → "+(cls===d.y?"correcto":"ERROR")+" · recuento: "+m.errors+"/4 · pérdida "+xtF3(m.loss),cls===d.y?"ok":"ko");
+      var xsNow=xtSteps;
+      xtLogLine(function(){return L("ej. ","ex. ")+xsNow+"  ("+d.x[0]+","+d.x[1]+") h₁="+xtF3(f.h[0])+" h₂="+xtF3(f.h[1])+" ŷ="+xtF3(f.o)+" y="+d.y+" → "+(cls===d.y?L("correcto","correct"):"ERROR")+L(" · recuento: "," · recount: ")+m.errors+"/4 · "+L("pérdida ","loss ")+xtF3(m.loss);},cls===d.y?"ok":"ko");
     }
     xtIdx++;
     if(xtIdx>=XT_DATA.length){
       xtIdx=0;xtEpochs++;
-      if(logIt){var m2=xtMetrics();xtLogLine("— vuelta "+xtEpochs+" completa · errores: "+m2.errors+"/4 · pérdida media: "+xtF3(m2.loss)+" —","dim");}
+      if(logIt){var m2=xtMetrics(),xeNow=xtEpochs;xtLogLine(function(){return L("— vuelta ","— epoch ")+xeNow+L(" completa · errores: "," complete · errors: ")+m2.errors+"/4 · "+L("pérdida media: ","mean loss: ")+xtF3(m2.loss)+" —";},"dim");}
     }
     if(logIt)xtSync(last);
     return last;
@@ -1462,7 +1576,7 @@ repetir con cada tarjeta de ejemplo:
     xtRunning=false;
     if(xtTimer)clearInterval(xtTimer);
     xtTimer=null;
-    $("xtBtnRun").textContent="Ejecutar";
+    $("xtBtnRun").textContent=L("Ejecutar","Run");
   }
   function xtSolved(){
     var m=xtMetrics();
@@ -1471,11 +1585,11 @@ repetir con cada tarjeta de ejemplo:
   function xtReset(announce){
     xtStopRun();
     xtP=xtClone(XT_INIT);xtIdx=0;xtSteps=0;xtEpochs=0;xtCurrent=-1;xtLastLoggedEpoch=-1;
-    $("xtLog").innerHTML="";
-    xtLogLine("XOR · RED 2→2→1 CON RETROPROPAGACIÓN","dim");
-    xtLogLine("pesos iniciales pequeños, casi al azar (fijos para repetir el experimento)","dim");
+    xtLogEntries=[];
+    xtLogLine(function(){return L("XOR · RED 2→2→1 CON RETROPROPAGACIÓN","XOR · 2→2→1 NETWORK WITH BACKPROPAGATION");},"dim");
+    xtLogLine(function(){return L("pesos iniciales pequeños, casi al azar (fijos para repetir el experimento)","small, almost random initial weights (fixed so the experiment can be repeated)");},"dim");
     if(announce)xtLogLine(announce,"dim");
-    xtSync(null,"<span class='dim'>Pulsa «Un ejemplo» y mira aquí el cálculo completo: primero hacia delante (h₁, h₂ y ŷ), después hacia atrás (cómo se reparte la culpa entre los nueve pesos).</span>");
+    xtSync(null,function(){return "<span class='dim'>"+L("Pulsa «Un ejemplo» y mira aquí el cálculo completo: primero hacia delante (h₁, h₂ y ŷ), después hacia atrás (cómo se reparte la culpa entre los nueve pesos).","Press “One example” and watch the full calculation here: first the forward pass (h₁, h₂ and ŷ), then the backward pass (how the blame is distributed among the nine weights).")+"</span>";});
   }
   $("xtBtnStep").addEventListener("click",function(){xtStopRun();xtStep(true);});
   $("xtBtnEpoch").addEventListener("click",function(){
@@ -1484,9 +1598,9 @@ repetir con cada tarjeta de ejemplo:
   });
   $("xtBtnRun").addEventListener("click",function(){
     if(xtRunning){xtStopRun();return;}
-    if(xtSolved()){xtLogLine("ya está resuelto; reinicia los pesos para volver a entrenar","dim");return;}
+    if(xtSolved()){xtLogLine(function(){return L("ya está resuelto; reinicia los pesos para volver a entrenar","already solved; reset the weights to train again");},"dim");return;}
     xtRunning=true;xtRunEpochs=0;
-    $("xtBtnRun").textContent="Pausar";
+    $("xtBtnRun").textContent=L("Pausar","Pause");
     xtTimer=setInterval(function(){
       var last=null;
       for(var e2=0;e2<8;e2++)for(var k=0;k<XT_DATA.length;k++)last=xtStep(false);
@@ -1494,19 +1608,20 @@ repetir con cada tarjeta de ejemplo:
       xtSync(last);
       if(xtEpochs-xtLastLoggedEpoch>=25||xtSolved()){
         var m=xtMetrics();
-        xtLogLine("vuelta "+xtEpochs+" · errores: "+m.errors+"/4 · pérdida media: "+xtF3(m.loss),m.errors===0?"ok":"dim");
+        var xeRun=xtEpochs;
+        xtLogLine(function(){return L("vuelta ","epoch ")+xeRun+L(" · errores: "," · errors: ")+m.errors+"/4 · "+L("pérdida media: ","mean loss: ")+xtF3(m.loss);},m.errors===0?"ok":"dim");
         xtLastLoggedEpoch=xtEpochs;
       }
-      if(xtSolved()){xtStopRun();xtLogLine("✓ XOR resuelto en "+xtEpochs+" vueltas ("+xtSteps+" ejemplos)","ok");}
-      else if(xtRunEpochs>=1600){xtStopRun();xtLogLine("— pausa automática tras 1600 vueltas en esta ejecución —","dim");}
+      if(xtSolved()){xtStopRun();var xeDone=xtEpochs,xsDone=xtSteps;xtLogLine(function(){return L("✓ XOR resuelto en ","✓ XOR solved in ")+xeDone+L(" vueltas ("," epochs (")+xsDone+L(" ejemplos)"," examples)");},"ok");}
+      else if(xtRunEpochs>=1600){xtStopRun();xtLogLine(function(){return L("— pausa automática tras 1600 vueltas en esta ejecución —","— automatic pause after 1600 epochs in this run —");},"dim");}
     },110);
   });
-  $("xtBtnReset").addEventListener("click",function(){xtReset("pesos reiniciados a los iniciales");});
+  $("xtBtnReset").addEventListener("click",function(){xtReset(function(){return L("pesos reiniciados a los iniciales","weights reset to the initial ones");});});
   $("xtBtnSolution").addEventListener("click",function(){
     xtStopRun();
     xtP=xtClone(XT_SOLUTION);xtCurrent=-1;
-    xtLogLine("solución cargada a mano: h₁=σ(10x₁−10x₂−5), h₂=σ(−10x₁+10x₂−5), ŷ=σ(10h₁+10h₂−5)","ok");
-    xtSync(null,"<span class='dim'>Estos son los pesos de la solución escrita a mano, con sigmoides pronunciadas (×10) en lugar de interruptores exactos. Mira el mapa y la tabla de los cuatro casos: cada esquina cae en su región. Si ahora pulsas «Un ejemplo», verás que las correcciones ya son casi cero, porque casi no queda error que repartir.</span>");
+    xtLogLine(function(){return L("solución cargada a mano: ","hand-loaded solution: ")+"h₁=σ(10x₁−10x₂−5), h₂=σ(−10x₁+10x₂−5), ŷ=σ(10h₁+10h₂−5)";},"ok");
+    xtSync(null,function(){return "<span class='dim'>"+L("Estos son los pesos de la solución escrita a mano, con sigmoides pronunciadas (×10) en lugar de interruptores exactos. Mira el mapa y la tabla de los cuatro casos: cada esquina cae en su región. Si ahora pulsas «Un ejemplo», verás que las correcciones ya son casi cero, porque casi no queda error que repartir.","These are the weights of the hand-written solution, with steep sigmoids (×10) instead of exact switches. Look at the map and the table of the four cases: each corner falls in its region. If you now press “One example”, you will see the corrections are almost zero, because there is almost no error left to distribute.")+"</span>";});
   });
   $("xtLR").addEventListener("input",function(ev){xtLR=parseFloat(ev.target.value);$("xtOutLR").textContent=fmt(xtLR);});
   ["xtShowZh1","xtShowZh2","xtShowZ"].forEach(function(id){
@@ -1514,7 +1629,7 @@ repetir con cada tarjeta de ejemplo:
   });
   window.addEventListener("resize",xtDrawPlane);
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",xtDrawPlane);
-  xtReset("conjunto cargado: XOR, las cuatro esquinas");
+  xtReset(function(){return L("conjunto cargado: XOR, las cuatro esquinas","dataset loaded: XOR, the four corners");});
 
   /* ---------- quiz ---------- */
   document.querySelectorAll("[data-quiz]").forEach(function(q){
@@ -1532,6 +1647,19 @@ repetir con cada tarjeta de ejemplo:
       });
     });
   });
+  rerenderLang=function(){
+    $("dsDesc").innerHTML=dsDescHTML();
+    syncUI(simLast);
+    renderSimLog();
+    $("btnRun").textContent=running?L("Pausar","Pause"):L("Ejecutar","Run");
+    drawNet();
+    drawXor();
+    xtSync(xtLast,xtPlaceholder);
+    renderXtLog();
+    $("xtBtnRun").textContent=xtRunning?L("Pausar","Pause"):L("Ejecutar","Run");
+  };
+  applyStatic();
+  if(LANG==="en")rerenderLang();
 })();
 </script>
 </body>
