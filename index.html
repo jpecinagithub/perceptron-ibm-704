@@ -338,15 +338,15 @@
         <p class="d-title">El decálogo · lo que necesitas para trabajar</p>
         <div class="rule">
           <div class="rule-head"><span class="rn">I</span><h2>La neurona — cómo responde</h2></div>
-          <p class="f">z = w₁x₁ + w₂x₂ + b<br><span class="dim">ŷ = 1 si z &gt; 0 · ŷ = 0 si no</span></p>
-          <p class="what">Suma ponderada más el sesgo: el signo de z decide la respuesta.</p>
+          <p class="f">z = w₁x₁ + w₂x₂ + b<br><span class="dim">ŷ = H(z) · H(z) = 1 si z &gt; 0, 0 si no</span></p>
+          <p class="what">Dos pasos, no uno: primero la suma ponderada más el sesgo, que da z; después la <strong>activación</strong> H, el interruptor que convierte z en respuesta. Más adelante, al entrenar capas ocultas, ese interruptor brusco se suavizará y pasará a ser la sigmoide σ.</p>
         </div>
         <div class="rule">
           <div class="rule-head"><span class="rn">II</span><h2>La corrección — cómo aprende</h2></div>
           <p class="f">w ← w + η·(y − ŷ)·x<br>b ← b + η·(y − ŷ)</p>
           <p class="what">Solo tras un error: empuja pesos y sesgo en la dirección que habría acertado. Si acierta, y − ŷ = 0 y no se toca nada.</p>
         </div>
-        <p class="gloss">y = respuesta correcta · ŷ = respuesta de la neurona · η = tamaño del paso</p>
+        <p class="gloss">y = respuesta correcta · ŷ = respuesta de la neurona · H = activación (interruptor) · η = tamaño del paso</p>
       </div>
     </div>
   </header>
