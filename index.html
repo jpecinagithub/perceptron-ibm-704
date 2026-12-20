@@ -1,0 +1,1051 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Perceptrón IBM 704 — simulador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#e7ebea; --panel:#f7f8f7; --panel2:#eef2f0; --ink:#16211e; --muted:#52625d;
+    --line:#c4cfca; --teal:#0e6e62; --teal-soft:#d8ebe6; --amber:#b45309; --amber-soft:#f6e7d2;
+    --blue:#1d5fc4; --orange:#d6540d; --console:#101816; --console-ink:#a9e8c8; --console-dim:#6f9683;
+    --good:#0e7a4d; --bad:#b3261e; --shadow:0 10px 30px rgba(18,38,33,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b1110; --panel:#141d1b; --panel2:#1a2522; --ink:#e8f0ed; --muted:#a7bab3;
+      --line:#2b3b36; --teal:#4cc9b0; --teal-soft:#17332d; --amber:#f0a24a; --amber-soft:#38270f;
+      --blue:#6ea8ff; --orange:#ff9a5c; --console:#070c0b; --console-ink:#a9e8c8; --console-dim:#6f9683;
+      --good:#4cc98a; --bad:#ff8a7a; --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"IBM Plex Sans",system-ui,sans-serif; line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 18px 72px}
+  h1,h2,h3{line-height:1.15;margin:0}
+  p{margin:0}
+  a{color:var(--teal)}
+  button{font:inherit;cursor:pointer;min-height:40px}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+
+  /* ---------- hero ---------- */
+  .hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:28px;align-items:start;padding:26px 0 10px}
+  .hero-side{display:flex;flex-direction:column;gap:14px;margin-top:-6px}
+  .kicker{font-family:"IBM Plex Mono",monospace;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);font-weight:600}
+  h1{font-size:clamp(2rem,5.2vw,3.4rem);font-weight:700;letter-spacing:-.02em;margin:10px 0 14px}
+  .hero .lead{font-size:1.08rem;color:var(--muted);max-width:56ch}
+  .hero .lead strong{color:var(--ink)}
+  .honesty{margin-top:16px;padding:12px 14px;background:var(--amber-soft);border:1px solid var(--line);border-radius:10px;font-size:.92rem;max-width:56ch}
+  .route{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+  .route a{
+    display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border:1px solid var(--line);
+    border-radius:999px;background:var(--panel);color:var(--ink);text-decoration:none;font-size:.92rem;font-weight:500;
+  }
+  .route a:hover{border-color:var(--teal);color:var(--teal)}
+  .machine{background:var(--console);border-radius:14px;padding:18px;box-shadow:var(--shadow);color:var(--console-ink)}
+  .machine .mhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-family:"IBM Plex Mono",monospace;font-size:.78rem;letter-spacing:.1em;color:var(--console-dim);margin-bottom:12px}
+  .machine .mhead b{color:var(--console-ink);font-size:.95rem;letter-spacing:.18em}
+  .lights{display:grid;grid-template-columns:repeat(16,1fr);gap:7px;margin-bottom:14px}
+  .lights i{width:9px;height:9px;border-radius:50%;background:#22332c;justify-self:center}
+  .lights i.on{background:#ffb454;box-shadow:0 0 7px rgba(255,180,84,.8)}
+  .lights i.grn{background:#57e6a3;box-shadow:0 0 7px rgba(87,230,163,.7)}
+  @media (prefers-reduced-motion:no-preference){
+    .lights i.blink{animation:blink 1.6s steps(2,start) infinite}
+    @keyframes blink{50%{opacity:.25}}
+  }
+  .card{background:#e9e2cf;color:#3a3527;border-radius:6px;padding:12px 14px;font-family:"IBM Plex Mono",monospace;font-size:.78rem}
+  .card .holes{display:grid;grid-template-columns:repeat(24,1fr);gap:5px;margin:8px 0 4px}
+  .card .holes i{height:12px;border-radius:2px;background:#cfc5a6}
+  .card .holes i.p{background:#3a3527}
+  .machine .mfoot{font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--console-dim);margin-top:12px;line-height:1.7}
+  .machine .mfoot b{color:var(--console-ink);font-weight:500}
+
+  /* ---------- decálogo: las dos fórmulas ---------- */
+  .decalogo{
+    background:var(--panel);border:2px solid var(--teal);border-radius:14px;
+    padding:16px 20px 14px;box-shadow:var(--shadow);
+  }
+  .decalogo .d-title{
+    font-family:"IBM Plex Mono",monospace;font-size:.8rem;font-weight:600;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--teal);
+    text-align:center;margin-bottom:6px;
+  }
+  .decalogo .rule{padding:10px 0 12px}
+  .decalogo .rule + .rule{border-top:1px dashed var(--line)}
+  .decalogo .rule-head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+  .decalogo .rn{
+    font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:.82rem;
+    background:var(--teal-soft);color:var(--teal);border-radius:999px;
+    min-width:30px;text-align:center;padding:2px 8px;flex:0 0 auto;
+  }
+  .decalogo h2{font-size:1.02rem}
+  .decalogo .f{
+    font-family:"IBM Plex Mono",monospace;font-weight:600;
+    font-size:clamp(1.02rem,2.6vw,1.22rem);line-height:1.65;overflow-wrap:anywhere;
+  }
+  .decalogo .f .dim{color:var(--muted);font-weight:400;font-size:.92em}
+  .decalogo .what{color:var(--muted);font-size:.92rem;margin-top:2px}
+  .decalogo .gloss{
+    border-top:1px dashed var(--line);padding-top:9px;
+    font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--muted);text-align:center;
+  }
+
+  /* ---------- sections ---------- */
+  section{margin-top:56px;scroll-margin-top:18px}
+  .sec-head{max-width:74ch;margin-bottom:20px}
+  .sec-head .num{font-family:"IBM Plex Mono",monospace;color:var(--teal);font-weight:600;font-size:.85rem;letter-spacing:.12em}
+  .sec-head h2{font-size:clamp(1.5rem,3.4vw,2.1rem);letter-spacing:-.015em;margin:6px 0 10px}
+  .sec-head p{color:var(--muted)}
+  .sec-head p strong{color:var(--ink)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+
+  /* ---------- simulator ---------- */
+  .sim{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:0;overflow:hidden}
+  .sim-left{padding:18px;border-right:1px solid var(--line)}
+  .sim-right{padding:18px;display:flex;flex-direction:column;gap:16px}
+  .datasets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+  .datasets button{
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;
+    padding:8px 14px;font-size:.92rem;font-weight:500;
+  }
+  .datasets button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+  @media (prefers-color-scheme:dark){.datasets button[aria-pressed="true"]{color:#06231d}}
+  .ds-desc{color:var(--muted);font-size:.94rem;min-height:2.9em;margin-bottom:8px}
+  .ds-desc strong{color:var(--ink)}
+  canvas#plane{width:100%;aspect-ratio:1/1;display:block;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;font-size:.88rem;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .dot{width:13px;height:13px;border-radius:50%;background:var(--orange);display:inline-block}
+  .sq{width:12px;height:12px;background:var(--blue);display:inline-block;border-radius:2px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:center;transition:background-color .25s,border-color .25s}
+  .stat.recounted{background:var(--teal-soft);border-color:var(--teal)}
+  @media (prefers-reduced-motion:reduce){.stat{transition:none}}
+  .stat .v{font-family:"IBM Plex Mono",monospace;font-size:1.25rem;font-weight:600}
+  .stat .k{font-size:.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .controls{display:flex;flex-wrap:wrap;gap:8px}
+  .controls button{border-radius:10px;padding:10px 16px;font-weight:600;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+  .controls button.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+  @media (prefers-color-scheme:dark){.controls button.primary{color:#06231d}}
+  .controls button:hover{border-color:var(--teal)}
+  .formula{
+    font-family:"IBM Plex Mono",monospace;background:var(--panel2);border:1px solid var(--line);
+    border-radius:10px;padding:14px;font-size:.95rem;line-height:1.9;overflow-wrap:anywhere;
+  }
+  .formula .ok{color:var(--good);font-weight:600}
+  .formula .ko{color:var(--bad);font-weight:600}
+  .formula .dim{color:var(--muted)}
+  .sliders{display:grid;gap:10px}
+  .slider-row{display:grid;grid-template-columns:118px minmax(0,1fr) 58px;align-items:center;gap:10px;font-size:.92rem}
+  .slider-row label{font-family:"IBM Plex Mono",monospace}
+  .slider-row output{font-family:"IBM Plex Mono",monospace;text-align:right}
+  input[type=range]{width:100%;min-height:36px;accent-color:var(--teal)}
+  .console{
+    background:var(--console);color:var(--console-ink);border-radius:10px;padding:14px;
+    font-family:"IBM Plex Mono",monospace;font-size:.82rem;line-height:1.75;height:172px;overflow-y:auto;
+  }
+  .console .dim{color:var(--console-dim)}
+  .console .ko{color:#ffb59d}
+  .console .ok{color:#8ff0bd}
+  .status{font-weight:600}
+  .status.good{color:var(--good)} .status.bad{color:var(--bad)}
+  .sim-note{margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .sim-note .panel{padding:16px}
+  .sim-note h3{font-size:1rem;margin-bottom:6px}
+  .sim-note p{color:var(--muted);font-size:.94rem}
+  .sim-note .mono{font-size:.88rem;color:var(--ink)}
+
+  /* ---------- layers ---------- */
+  .layer-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:18px}
+  .layer-viz{padding:18px}
+  .layer-viz svg{width:100%;height:auto;display:block}
+  .layer-controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .layer-controls button{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:10px;padding:9px 15px;font-weight:600}
+  .layer-controls button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+  @media (prefers-color-scheme:dark){.layer-controls button[aria-pressed="true"]{color:#06231d}}
+  .layer-side{padding:18px;display:flex;flex-direction:column;gap:14px}
+  .layer-side .stats{grid-template-columns:repeat(3,1fr)}
+  .role-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .role-list li{border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:var(--panel2);font-size:.93rem}
+  .role-list b{display:block;margin-bottom:2px}
+  .role-list span{color:var(--muted)}
+  .callout{padding:16px 18px;border-radius:14px;background:var(--teal-soft);border:1px solid var(--line);margin-top:18px}
+  .callout p+p{margin-top:8px}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .two-col .panel{padding:18px}
+  .two-col h3{margin-bottom:8px;font-size:1.05rem}
+  .two-col p{color:var(--muted);font-size:.95rem}
+  .two-col p strong{color:var(--ink)}
+
+  /* ---------- XOR ---------- */
+  .xor-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+  .xor-card{padding:18px}
+  .xor-card h3{font-size:1.08rem;margin-bottom:4px}
+  .xor-card .sub{color:var(--muted);font-size:.93rem;margin-bottom:14px}
+  .switches{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .switches button{
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:10px;
+    padding:10px 16px;font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:1rem;
+  }
+  .switches button[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:#fff}
+  .units{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:"IBM Plex Mono",monospace}
+  .unit{
+    border:1.5px solid var(--line);border-radius:50%;width:64px;height:64px;flex:0 0 auto;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--panel2);
+  }
+  .unit .uv{font-size:1.2rem;font-weight:600;line-height:1.1}
+  .unit .uk{font-size:.62rem;color:var(--muted);letter-spacing:.05em}
+  .unit.hot{border-color:var(--orange);background:var(--amber-soft)}
+  .unit.out{border-color:var(--teal)}
+  .unit.out.wrong{border-color:var(--bad)}
+  .arrow{color:var(--muted);font-size:1.1rem}
+  .stack{display:grid;gap:10px}
+  .xor-verdict{margin-top:14px;font-weight:600}
+  .xor-verdict.good{color:var(--good)} .xor-verdict.bad{color:var(--bad)}
+  table.truth{border-collapse:collapse;width:100%;font-family:"IBM Plex Mono",monospace;font-size:.92rem;margin-top:6px}
+  table.truth th,table.truth td{border:1px solid var(--line);padding:8px 10px;text-align:center}
+  table.truth th{background:var(--panel2);font-weight:600}
+  table.truth tr.current td{background:var(--amber-soft);font-weight:600}
+  .xor-geo{margin-top:18px;padding:18px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:20px;align-items:center}
+  .xor-geo svg{width:100%;max-width:340px;height:auto;display:block;margin:0 auto}
+  .xor-geo p{color:var(--muted)}
+  .xor-geo p+p{margin-top:10px}
+  .xor-geo strong{color:var(--ink)}
+
+  /* ---------- SAR / history ---------- */
+  .sar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:stretch}
+  .sar .box{padding:18px;text-align:center}
+  .sar .box .big{font-family:"IBM Plex Mono",monospace;font-size:1.9rem;font-weight:600}
+  .sar .box h3{margin:4px 0 6px}
+  .sar .box p{color:var(--muted);font-size:.92rem}
+  .sar .link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:.78rem;color:var(--muted);text-align:center;max-width:130px}
+  .sar .link .arr{font-size:1.5rem;color:var(--teal)}
+  .badge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;border-radius:999px;padding:3px 10px}
+  .badge.fixed{background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+  .badge.learn{background:var(--teal);color:#fff}
+  @media (prefers-color-scheme:dark){.badge.learn{color:#06231d}}
+  .code{
+    background:var(--console);color:var(--console-ink);border-radius:12px;padding:18px;
+    font-family:"IBM Plex Mono",monospace;font-size:.88rem;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;
+  }
+  .code .cm{color:var(--console-dim)}
+  .timeline{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:18px}
+  .timeline .panel{padding:15px}
+  .timeline .yr{font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--teal);font-size:1.05rem}
+  .timeline h3{font-size:.98rem;margin:5px 0 6px}
+  .timeline p{color:var(--muted);font-size:.9rem}
+
+  /* ---------- quiz / final ---------- */
+  .quiz{display:grid;gap:14px}
+  .quiz .panel{padding:18px}
+  .quiz h3{font-size:1.02rem;margin-bottom:12px}
+  .quiz .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .quiz .opts button{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:10px;padding:10px 15px;text-align:left}
+  .quiz .opts button.right{border-color:var(--good);background:var(--teal-soft);font-weight:600}
+  .quiz .opts button.wrong{border-color:var(--bad)}
+  .quiz .fb{margin-top:12px;color:var(--muted);display:none}
+  .quiz .fb.show{display:block}
+  .quiz .fb strong{color:var(--ink)}
+  .final{margin-top:56px;padding:26px;border-radius:14px;background:var(--console);color:#dcefe4}
+  .final h2{color:#fff;margin-bottom:12px;font-size:clamp(1.4rem,3vw,1.9rem)}
+  .final p{color:#b9d2c5;max-width:78ch}
+  .final p+p{margin-top:10px}
+  .final strong{color:#fff}
+  footer{margin-top:28px;color:var(--muted);font-size:.88rem}
+  footer p+p{margin-top:6px}
+
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr;padding-top:26px}
+    .sim{grid-template-columns:1fr}
+    .sim-left{border-right:none;border-bottom:1px solid var(--line)}
+    .sim-note{grid-template-columns:1fr}
+    .layer-grid,.xor-grid,.two-col,.xor-geo{grid-template-columns:1fr}
+    .sar{grid-template-columns:1fr}
+    .sar .link{max-width:none;flex-direction:row}
+    .sar .link .arr{transform:rotate(90deg)}
+    .timeline{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .layer-side .stats{grid-template-columns:repeat(3,1fr)}
+    .slider-row{grid-template-columns:96px minmax(0,1fr) 52px}
+    .ds-desc{min-height:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ================= HERO ================= -->
+  <header class="hero">
+    <div>
+      <p class="kicker">Cornell Aeronautical Laboratory · 1957–1958</p>
+      <h1>El perceptrón en el IBM 704</h1>
+      <p class="lead">En julio de 1958 la Marina de EE.&nbsp;UU. presentó ante la prensa una máquina que «aprendía»: un <strong>IBM 704</strong> —cinco toneladas de válvulas— al que se le daban tarjetas perforadas y que, tras unos 50 intentos, distinguía las marcadas a la izquierda de las marcadas a la derecha. Nadie le había escrito la regla. Dentro no había ninguna neurona física: había <strong>un programa que simulaba neuronas con números</strong> y corregía unos pesos cada vez que fallaba.</p>
+      <p class="honesty"><strong>Qué es esta página:</strong> una reconstrucción interactiva y simplificada de ese procedimiento —dos entradas en vez de cientos— para que lo muevas tú. No es el código original de Rosenblatt, que no se conserva como tal; es el mismo algoritmo, desnudo.</p>
+      <nav class="route" aria-label="Recorrido">
+        <a href="#simulador">1 · Entrénalo tú</a>
+        <a href="#capas">2 · Qué es una capa</a>
+        <a href="#xor">3 · El problema XOR</a>
+        <a href="#original">4 · El diseño original S–A–R</a>
+        <a href="#historia">5 · Historia breve</a>
+      </nav>
+    </div>
+    <div class="hero-side">
+      <div class="machine" aria-hidden="true">
+        <div class="mhead"><b>IBM 704</b><span>CONSOLA · SIMULACIÓN</span></div>
+        <div class="lights" id="lights"></div>
+        <div class="card">
+          TARJETA DE EJEMPLO — MARCA A LA IZQUIERDA
+          <div class="holes" id="holes"></div>
+          RESPUESTA CORRECTA: IZQUIERDA
+        </div>
+        <p class="mfoot">INTENTO <b>50</b> · RESPUESTA <b>IZQUIERDA</b> · <b>CORRECTO</b><br>Sin regla escrita: solo pesos corregidos tras cada error.</p>
+      </div>
+
+      <div class="decalogo" aria-label="Decálogo: las dos fórmulas para trabajar">
+        <p class="d-title">El decálogo · lo que necesitas para trabajar</p>
+        <div class="rule">
+          <div class="rule-head"><span class="rn">I</span><h2>La neurona — cómo responde</h2></div>
+          <p class="f">z = w₁x₁ + w₂x₂ + b<br><span class="dim">ŷ = 1 si z &gt; 0 · ŷ = 0 si no</span></p>
+          <p class="what">Suma ponderada más el sesgo: el signo de z decide la respuesta.</p>
+        </div>
+        <div class="rule">
+          <div class="rule-head"><span class="rn">II</span><h2>La corrección — cómo aprende</h2></div>
+          <p class="f">w ← w + η·(y − ŷ)·x<br>b ← b + η·(y − ŷ)</p>
+          <p class="what">Solo tras un error: empuja pesos y sesgo en la dirección que habría acertado. Si acierta, y − ŷ = 0 y no se toca nada.</p>
+        </div>
+        <p class="gloss">y = respuesta correcta · ŷ = respuesta de la neurona · η = tamaño del paso</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= SIMULATOR ================= -->
+  <section id="simulador">
+    <div class="sec-head">
+      <p class="num">01 · EL SIMULADOR</p>
+      <h2>Una sola neurona que aprende de sus errores</h2>
+      <p>Esto es, reducido a dos entradas, lo que hacía el programa del 704. Cada punto es un ejemplo con su respuesta correcta: <strong>naranja = clase 1</strong>, <strong>azul = clase 0</strong>. La neurona calcula <span class="mono">z = w₁x₁ + w₂x₂ + b</span> y responde 1 si <span class="mono">z &gt; 0</span>, 0 si no. La línea del mapa es la <strong>frontera</strong>: el conjunto de puntos donde <span class="mono">z = 0</span>. A un lado responde 1; al otro, 0. Entrénala y mira cómo la línea se mueve sola.</p>
+    </div>
+
+    <div class="panel sim">
+      <div class="sim-left">
+        <div class="datasets" role="group" aria-label="Conjunto de ejemplos">
+          <button type="button" data-ds="blobs" aria-pressed="true">Dos grupos</button>
+          <button type="button" data-ds="and" aria-pressed="false">AND (y)</button>
+          <button type="button" data-ds="or" aria-pressed="false">OR (o)</button>
+          <button type="button" data-ds="xor" aria-pressed="false">XOR (o exclusivo)</button>
+          <button type="button" data-ds="circle" aria-pressed="false">Círculo</button>
+        </div>
+        <p class="ds-desc" id="dsDesc"></p>
+        <canvas id="plane" aria-label="Mapa de ejemplos y frontera de decisión de la neurona"></canvas>
+        <div class="legend">
+          <span><i class="dot"></i> clase 1 (respuesta: sí)</span>
+          <span><i class="sq"></i> clase 0 (respuesta: no)</span>
+          <span>— frontera (z = 0)</span>
+          <span>◎ ejemplo en curso</span>
+        </div>
+      </div>
+
+      <div class="sim-right">
+        <div class="stats">
+          <div class="stat"><div class="v" id="stStep">0</div><div class="k">ejemplos vistos</div></div>
+          <div class="stat"><div class="v" id="stEpoch">0</div><div class="k">vueltas (épocas)</div></div>
+          <div class="stat" id="statErr"><div class="v" id="stErr" aria-live="polite">–</div><div class="k">errores ahora</div></div>
+          <div class="stat"><div class="v" id="stAcc">–</div><div class="k">acierto</div></div>
+        </div>
+
+        <div class="controls">
+          <button type="button" class="primary" id="btnStep">Un ejemplo →</button>
+          <button type="button" id="btnEpoch">Una vuelta entera</button>
+          <button type="button" id="btnRun">Ejecutar</button>
+          <button type="button" id="btnReset">Reiniciar pesos</button>
+        </div>
+
+        <div class="formula" id="formula" aria-live="polite"></div>
+
+        <div class="sliders">
+          <div class="slider-row">
+            <label for="slW1">peso w₁</label>
+            <input type="range" id="slW1" min="-2" max="2" step="0.05">
+            <output id="outW1"></output>
+          </div>
+          <div class="slider-row">
+            <label for="slW2">peso w₂</label>
+            <input type="range" id="slW2" min="-2" max="2" step="0.05">
+            <output id="outW2"></output>
+          </div>
+          <div class="slider-row">
+            <label for="slB">sesgo b</label>
+            <input type="range" id="slB" min="-2" max="2" step="0.05">
+            <output id="outB"></output>
+          </div>
+          <div class="slider-row">
+            <label for="slLR">paso η</label>
+            <input type="range" id="slLR" min="0.05" max="1" step="0.05" value="0.4">
+            <output id="outLR"></output>
+          </div>
+        </div>
+        <p style="color:var(--muted);font-size:.9rem">Mueve los pesos a mano y observa qué hace cada uno: <span class="mono">w₁</span> y <span class="mono">w₂</span> giran la frontera; <span class="mono">b</span> la desplaza. Eso es todo lo que el entrenamiento puede tocar.</p>
+
+        <p class="status" id="status" aria-live="polite"></p>
+        <div class="console" id="log" aria-label="Registro de entrenamiento, estilo impresora del 704"></div>
+      </div>
+    </div>
+
+    <div class="sim-note">
+      <div class="panel">
+        <h3>La regla de aprendizaje, entera</h3>
+        <p class="mono">si acierta: no tocar nada<br>si falla: w ← w + η·(y − ŷ)·x<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;b ← b + η·(y − ŷ)</p>
+        <p style="margin-top:8px">Es decir: empuja los pesos en la dirección que habría acertado este ejemplo. Nada más. No hay ninguna otra instrucción «inteligente» en el programa.</p>
+      </div>
+      <div class="panel">
+        <h3>Cuándo funciona seguro</h3>
+        <p>Si los dos grupos se pueden separar con una recta, esta regla <strong style="color:var(--ink)">siempre</strong> acaba encontrándola, en un número finito de errores. Es el teorema de convergencia del perceptrón, y fue el resultado que entusiasmó a Rosenblatt. Pruébalo con «Dos grupos», AND y OR.</p>
+      </div>
+      <div class="panel">
+        <h3>Cuándo no puede, aunque insistas</h3>
+        <p>Con XOR o con el círculo, ninguna recta separa los grupos. La neurona corregirá eternamente, dando vueltas sin llegar nunca a cero errores. No es que entrene mal: <strong style="color:var(--ink)">la respuesta correcta no existe dentro de lo que una sola capa puede dibujar</strong>. Ahí entran las capas.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LAYERS ================= -->
+  <section id="capas">
+    <div class="sec-head">
+      <p class="num">02 · EL CONCEPTO QUE FALTABA</p>
+      <h2>Qué es una capa, en concreto</h2>
+      <p>Una <strong>capa</strong> no es una neurona ni un piso de un edificio. Es un <strong>grupo de neuronas que trabajan en paralelo sobre la misma descripción de los datos y producen una descripción nueva</strong>. La siguiente capa ya no mira los datos originales: mira esa descripción nueva. Apilar capas es, por tanto, <strong>redescribir el problema varias veces</strong>, y cada redescripción puede hacer más fácil la decisión final.</p>
+      <p style="margin-top:10px">El perceptrón de Rosenblatt tenía <strong>una sola capa que aprendía</strong>: una única redescripción ajustable entre la entrada y la respuesta. Por eso su frontera era, forzosamente, una recta. Añade capas ocultas y juega con el ancho:</p>
+    </div>
+
+    <div class="layer-grid">
+      <div class="panel layer-viz">
+        <div class="layer-controls" role="group" aria-label="Capas ocultas">
+          <button type="button" data-hidden="0" aria-pressed="true">0 ocultas (perceptrón)</button>
+          <button type="button" data-hidden="1" aria-pressed="false">1 oculta</button>
+          <button type="button" data-hidden="2" aria-pressed="false">2 ocultas</button>
+          <button type="button" data-hidden="3" aria-pressed="false">3 ocultas</button>
+        </div>
+        <svg id="netSvg" viewBox="0 0 720 330" role="img" aria-label="Diagrama de la red según el número de capas ocultas"></svg>
+        <div class="slider-row" style="margin-top:8px">
+          <label for="slWidth">ancho</label>
+          <input type="range" id="slWidth" min="2" max="6" step="1" value="3">
+          <output id="outWidth">3</output>
+        </div>
+        <p style="color:var(--muted);font-size:.9rem;margin-top:4px">El ancho es cuántas neuronas trabajan en paralelo en cada capa oculta: cuántas preguntas distintas se hacen a la vez sobre la misma descripción.</p>
+      </div>
+
+      <div class="panel layer-side">
+        <div class="stats">
+          <div class="stat"><div class="v" id="lyTrain">1</div><div class="k">capas que aprenden</div></div>
+          <div class="stat"><div class="v" id="lyParams">3</div><div class="k">parámetros</div></div>
+          <div class="stat"><div class="v" id="lyFront">recta</div><div class="k">frontera posible</div></div>
+        </div>
+        <ul class="role-list" id="roleList"></ul>
+      </div>
+    </div>
+
+    <div class="callout">
+      <p><strong>La frase que lo resume:</strong> una capa oculta no decide; <strong>prepara</strong>. Convierte las entradas originales en rasgos intermedios («¿está a la izquierda?», «¿hay un borde aquí?») de modo que la última capa, que sigue dibujando una recta, la dibuja sobre un mapa donde el problema ya es separable. La frontera final se tuerce no porque la última neurona sea más lista, sino porque <strong>el mapa sobre el que traza su recta ha sido deformado por las capas anteriores</strong>.</p>
+      <p>Y un matiz de conteo que genera mucha confusión: la capa de entrada no transforma nada, solo presenta los datos. Por eso, cuando se dice «red de una capa» o «red profunda de 50 capas», se cuentan las capas con pesos que aprenden, no la entrada. El perceptrón: una. Un modelo de lenguaje actual: decenas o cientos, cada una redescribiendo la anterior.</p>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <h3>Ancho ≠ profundidad</h3>
+        <p>Mil neuronas en una sola capa hacen mil preguntas sobre los datos en bruto, pero la decisión sigue siendo una combinación directa de ellos. <strong>La profundidad es otra cosa: preguntas sobre las respuestas de preguntas anteriores.</strong> Esa composición —rasgos de rasgos de rasgos— es lo que permite fronteras con esquinas, curvas y regiones cerradas, y en redes grandes, conceptos cada vez más abstractos.</p>
+      </div>
+      <div class="panel">
+        <h3>Por qué no bastaba con saberlo</h3>
+        <p>Ya en los años 60 se sospechaba que una capa oculta resolvía XOR. El problema era entrenarla: si la red falla, <strong>¿qué parte de la culpa tiene cada neurona escondida?</strong> La regla de Rosenblatt solo sabe corregir la neurona que da la respuesta. Repartir la culpa hacia atrás —la retropropagación, popularizada en 1986— fue la pieza que faltaba durante casi dos décadas.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= XOR ================= -->
+  <section id="xor">
+    <div class="sec-head">
+      <p class="num">03 · LA PRUEBA DE FUEGO</p>
+      <h2>XOR: el problema de dos bits que tumbó al perceptrón</h2>
+      <p>XOR responde 1 cuando las entradas son <strong>distintas</strong> y 0 cuando son <strong>iguales</strong>. Es el problema más pequeño que una sola capa no puede resolver. Cambia las entradas y compara las dos máquinas: a la izquierda, el mejor intento de una capa; a la derecha, la misma neurona de salida precedida de una capa oculta de dos neuronas, con los pesos puestos a mano para que veas el mecanismo.</p>
+    </div>
+
+    <div class="switches" role="group" aria-label="Entradas XOR">
+      <button type="button" id="swX1" aria-pressed="false">x₁ = 0</button>
+      <button type="button" id="swX2" aria-pressed="false">x₂ = 0</button>
+      <span style="align-self:center;color:var(--muted)" id="xorGoal"></span>
+    </div>
+
+    <div class="xor-grid">
+      <div class="panel xor-card">
+        <h3>Una capa (perceptrón)</h3>
+        <p class="sub">Pesos w₁=1, w₂=1, b=−0,5. En realidad esto es un OR: acierta en 3 de 4 casos. Girar la recta solo traslada el fallo a otra esquina; ninguna recta acierta las cuatro.</p>
+        <div class="units" id="xorSingle"></div>
+        <p class="xor-verdict" id="xorSingleVerdict"></p>
+      </div>
+      <div class="panel xor-card">
+        <h3>Con una capa oculta de 2 neuronas</h3>
+        <p class="sub">Cada neurona oculta responde a una subpregunta: h₁ detecta «solo x₁» y h₂ detecta «solo x₂». La salida ya solo tiene que decir «sí si alguna de las dos». Problema redescrito, problema fácil.</p>
+        <div class="units" id="xorHidden"></div>
+        <p class="xor-verdict" id="xorHiddenVerdict"></p>
+      </div>
+    </div>
+
+    <div class="panel xor-geo">
+      <svg viewBox="0 0 300 300" role="img" aria-label="Geometría de XOR: dos esquinas naranjas separadas por dos rectas">
+        <rect x="30" y="20" width="240" height="240" fill="none" stroke="var(--line)"/>
+        <polygon points="30,20 150,20 30,140" fill="var(--orange)" opacity="0.22"/>
+        <polygon points="270,260 150,260 270,140" fill="var(--orange)" opacity="0.22"/>
+        <line x1="150" y1="20" x2="30" y2="140" stroke="var(--teal)" stroke-width="2.5"/>
+        <line x1="270" y1="140" x2="150" y2="260" stroke="var(--teal)" stroke-width="2.5"/>
+        <rect x="42" y="232" width="16" height="16" fill="var(--blue)"/>
+        <circle cx="50" cy="50" r="9" fill="var(--orange)"/>
+        <circle cx="250" cy="240" r="9" fill="var(--orange)"/>
+        <rect x="242" y="42" width="16" height="16" fill="var(--blue)"/>
+        <text x="50" y="282" text-anchor="middle" font-size="13" fill="var(--muted)" font-family="IBM Plex Mono,monospace">(0,0)</text>
+        <text x="50" y="36" text-anchor="middle" font-size="13" fill="var(--muted)" font-family="IBM Plex Mono,monospace">(0,1)</text>
+        <text x="250" y="282" text-anchor="middle" font-size="13" fill="var(--muted)" font-family="IBM Plex Mono,monospace">(1,1)</text>
+        <text x="250" y="36" text-anchor="middle" font-size="13" fill="var(--muted)" font-family="IBM Plex Mono,monospace">(1,0)</text>
+        <text x="150" y="298" text-anchor="middle" font-size="12" fill="var(--muted)">x₁ →</text>
+      </svg>
+      <div>
+        <p><strong>La geometría del asunto.</strong> Los naranjas están en esquinas opuestas. Una sola recta no puede dejarlos a un lado y a los azules al otro: es imposible, no difícil. Con dos neuronas ocultas hay <strong>dos rectas</strong>, y la región naranja pasa a ser la unión de dos esquinas.</p>
+        <p>Generaliza: cada neurona oculta aporta, a grandes rasgos, un corte recto adicional, y las capas siguientes combinan esos cortes en regiones cada vez más complejas. <strong>Una capa, una recta. Muchas capas, casi cualquier forma.</strong> Eso es, exactamente, lo que suponen las capas.</p>
+        <table class="truth" aria-label="Tabla de verdad XOR">
+          <tr><th>x₁</th><th>x₂</th><th>h₁ «solo x₁»</th><th>h₂ «solo x₂»</th><th>salida</th><th>XOR</th></tr>
+          <tbody id="truthBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ORIGINAL ================= -->
+  <section id="original">
+    <div class="sec-head">
+      <p class="num">04 · EL DISEÑO ORIGINAL</p>
+      <h2>La paradoja: tres grupos de unidades, una sola capa que aprendía</h2>
+      <p>Rosenblatt no dibujó una neurona solitaria. Su diseño, y la máquina Mark I que se construyó después (presentada en 1960), tenía tres grupos: <strong>S</strong> sensoriales, <strong>A</strong> de asociación y <strong>R</strong> de respuesta. Entonces, ¿por qué se dice que era «de una sola capa»? Porque <strong>solo un conjunto de pesos se ajustaba con la experiencia</strong>:</p>
+    </div>
+
+    <div class="sar">
+      <div class="panel box">
+        <div class="big">400</div>
+        <h3>Unidades S — la «retina»</h3>
+        <p>Fotocélulas en una cuadrícula de 20×20 en el Mark I. En la simulación del 704, los patrones entraban por tarjetas perforadas. Solo perciben; no deciden.</p>
+      </div>
+      <div class="link">
+        <span class="badge fixed">fijo, al azar</span>
+        <span class="arr">→</span>
+        <span>cableado aleatorio, decidido antes de aprender y nunca corregido</span>
+      </div>
+      <div class="panel box">
+        <div class="big">512</div>
+        <h3>Unidades A — asociación</h3>
+        <p>Cada una miraba unas pocas fotocélulas al azar y se encendía si su suma superaba un umbral. Es el antepasado de la capa oculta… pero <strong style="color:var(--ink)">nadie le enseñaba nada</strong>: sus conexiones eran fijas.</p>
+      </div>
+      <div class="link">
+        <span class="badge learn">aprende</span>
+        <span class="arr">→</span>
+        <span>pesos ajustados tras cada error; en el Mark I, potenciómetros girados por motores</span>
+      </div>
+      <div class="panel box">
+        <div class="big">8</div>
+        <h3>Unidades R — respuesta</h3>
+        <p>Sumaban las unidades A encendidas, cada una por su peso, y daban el veredicto. Aquí, y solo aquí, estaba el aprendizaje.</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <p><strong>La lección:</strong> contar capas no es contar grupos de unidades, es contar <strong>transformaciones ajustables</strong>. El perceptrón tenía una capa oculta en el dibujo, pero como estaba congelada, a efectos de lo que podía aprender era una red de una sola capa: un único juego de pesos entre una descripción fija de la imagen y la respuesta. Las redes modernas se distinguen justo en que <strong>todas</strong> sus capas aprenden, coordinadas por la retropropagación.</p>
+    </div>
+
+    <h3 style="margin:28px 0 12px;font-size:1.1rem">Lo que el programa del 704 hacía, en pseudocódigo de hoy</h3>
+    <div class="code"><span class="cm">-- No había neuronas dentro del 704: había números en memoria
+-- y este bucle. Esto es, en esencia, todo el «software».</span>
+pesos ← valores pequeños al azar
+repetir con cada tarjeta de ejemplo:
+    z ← suma de (entrada × peso) + sesgo
+    respuesta ← 1 si z &gt; 0, si no 0
+    si respuesta ≠ respuesta_correcta:
+        pesos ← pesos + η · (correcta − respuesta) · entradas
+        sesgo ← sesgo + η · (correcta − respuesta)</div>
+    <p style="color:var(--muted);margin-top:12px;max-width:78ch">Fíjate en lo que <strong style="color:var(--ink)">no</strong> hay en el bucle: ninguna regla sobre izquierdas y derechas, ninguna representación del significado de la tarjeta. La regularidad «la marca está a la izquierda» no está escrita en ninguna parte; queda <strong style="color:var(--ink)">comprimida en los valores de los pesos</strong> tras corregir error tras error. Esa es la idea que, a otra escala, sigue viva en cada modelo actual.</p>
+  </section>
+
+  <!-- ================= HISTORY ================= -->
+  <section id="historia">
+    <div class="sec-head">
+      <p class="num">05 · HISTORIA BREVE</p>
+      <h2>Del entusiasmo al invierno, y de vuelta</h2>
+    </div>
+    <div class="timeline">
+      <div class="panel"><div class="yr">1943</div><h3>La neurona lógica</h3><p>McCulloch y Pitts describen una neurona artificial de umbral: suma entradas y se enciende o no. Sin aprendizaje todavía.</p></div>
+      <div class="panel"><div class="yr">1957–58</div><h3>Rosenblatt y el IBM 704</h3><p>Frank Rosenblatt añade la regla de aprendizaje y simula el perceptrón en un IBM 704. En julio de 1958 se presenta a la prensa: aprende izquierda/derecha en unos 50 intentos.</p></div>
+      <div class="panel"><div class="yr">1960</div><h3>Mark I, la máquina</h3><p>El diseño se construye en hardware: 400 fotocélulas, 512 unidades de asociación y pesos que son potenciómetros movidos por motores. Hoy está en el Smithsonian.</p></div>
+      <div class="panel"><div class="yr">1969</div><h3>Minsky y Papert</h3><p>Su libro <em>Perceptrons</em> demuestra con rigor los límites de una sola capa —XOR entre ellos—. La financiación se enfría: primer invierno de la IA.</p></div>
+      <div class="panel"><div class="yr">1986</div><h3>Retropropagación</h3><p>Rumelhart, Hinton y Williams popularizan el método para repartir la culpa del error entre capas ocultas. Las capas, por fin, aprenden todas.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= QUIZ ================= -->
+  <section id="comprueba">
+    <div class="sec-head">
+      <p class="num">06 · COMPRUÉBALO</p>
+      <h2>Tres preguntas para cerrar el círculo</h2>
+    </div>
+    <div class="quiz">
+      <div class="panel" data-quiz>
+        <h3>1. En el simulador, XOR nunca llega a cero errores. ¿Por qué?</h3>
+        <div class="opts">
+          <button type="button" data-ok="0">Porque el paso η es demasiado grande</button>
+          <button type="button" data-ok="1">Porque ninguna recta separa las esquinas opuestas</button>
+          <button type="button" data-ok="0">Porque hacen falta más ejemplos de entrenamiento</button>
+        </div>
+        <p class="fb"><strong>Exacto:</strong> no es un problema de entrenamiento ni de datos. La solución no existe en el espacio de rectas que una sola capa puede dibujar. Por eso el perceptrón corrige eternamente.</p>
+      </div>
+      <div class="panel" data-quiz>
+        <h3>2. ¿Qué hace, en esencia, una capa oculta?</h3>
+        <div class="opts">
+          <button type="button" data-ok="0">Decide la respuesta final con más precisión</button>
+          <button type="button" data-ok="0">Guarda en memoria los ejemplos de entrenamiento</button>
+          <button type="button" data-ok="1">Redescribe los datos en rasgos intermedios que facilitan la decisión</button>
+        </div>
+        <p class="fb"><strong>Eso es:</strong> no decide ni memoriza ejemplos; transforma la descripción. La última capa sigue trazando una recta, pero sobre un mapa deformado donde el problema ya es separable.</p>
+      </div>
+      <div class="panel" data-quiz>
+        <h3>3. El Mark I tenía unidades S, A y R. ¿Por qué se dice que era de «una sola capa»?</h3>
+        <div class="opts">
+          <button type="button" data-ok="1">Porque solo los pesos A→R se ajustaban con la experiencia</button>
+          <button type="button" data-ok="0">Porque las tres clases de unidades estaban en el mismo armario</button>
+          <button type="button" data-ok="0">Porque solo tenía una neurona de respuesta</button>
+        </div>
+        <p class="fb"><strong>Correcto:</strong> las conexiones S→A eran fijas y aleatorias. Contar capas es contar transformaciones que aprenden, no grupos de unidades en el dibujo.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="final">
+    <h2>La síntesis, en tus términos</h2>
+    <p>El programa del IBM 704 no contenía ninguna idea sobre izquierdas y derechas. Contenía una suma, un umbral y una regla de corrección. La «magia» no estaba en la fórmula —matemática pura, relación inequívoca entre entrada y salida— sino en que <strong>corregir errores contra ejemplos reales obliga a los pesos a comprimir la regularidad que hay en esos ejemplos</strong>.</p>
+    <p>Y las capas son el grado de libertad que faltaba: <strong>cada capa es una redescripción aprendida de los datos</strong>. Una sola redescripción solo permite fronteras rectas; varias, compuestas, permiten casi cualquier forma. No añaden comprensión: añaden <strong>capacidad de forma</strong>. Lo que se hace con esa capacidad lo decide, como en 1958, el entrenamiento contra los hechos.</p>
+  </div>
+
+  <footer>
+    <p>Reconstrucción didáctica: el simulador usa 2 entradas y salidas 0/1 (equivalente a la formulación ±1 de la época) para que la frontera se pueda ver. El perceptrón histórico trabajaba con cientos de entradas.</p>
+    <p>Fuentes: Rosenblatt, F. (1958). «The perceptron: A probabilistic model for information storage and organization in the brain». <em>Psychological Review</em>, 65(6), 386–408. · <a href="https://news.cornell.edu/stories/2019/09/professors-perceptron-paved-way-ai-60-years-too-soon" target="_blank" rel="noopener">Cornell Chronicle: la presentación de 1958 con el IBM 704</a>.</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var fmt=function(n,d){ if(d===undefined)d=2; var s=n.toFixed(d); if(parseFloat(s)===0)s=(0).toFixed(d); return s.replace(".",","); };
+  var $=function(id){return document.getElementById(id);};
+
+  /* ---------- hero decoration ---------- */
+  var lights=$("lights"), holes=$("holes"), seed=7;
+  var rnd=function(){ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; };
+  for(var i=0;i<64;i++){
+    var li=document.createElement("i"), r=rnd();
+    if(r>0.72)li.className="on"; else if(r>0.6)li.className="grn";
+    if(rnd()>0.9)li.classList.add("blink");
+    lights.appendChild(li);
+  }
+  for(var j=0;j<72;j++){
+    var h=document.createElement("i");
+    if(j%24<7 && rnd()>0.35)h.className="p";
+    holes.appendChild(h);
+  }
+
+  /* ---------- datasets ---------- */
+  function logicPoints(fn){
+    return [[0,0],[0,1],[1,0],[1,1]].map(function(p){return {x:p[0],y:p[1],c:fn(p[0],p[1])};});
+  }
+  function blobs(){
+    var s=42, pts=[];
+    var r=function(){ s=(s*1103515245+12345)%2147483648; return s/2147483648; };
+    var g=function(){ return (r()+r()+r()-1.5)/1.5; };
+    var a=[],b=[];
+    for(var k=0;k<14;k++)a.push({x:0.27+g()*0.13,y:0.30+g()*0.13,c:0});
+    for(var k2=0;k2<14;k2++)b.push({x:0.73+g()*0.13,y:0.70+g()*0.13,c:1});
+    for(var k3=0;k3<14;k3++){pts.push(a[k3]);pts.push(b[k3]);}
+    return pts;
+  }
+  function circle(){
+    var s=1234, pts=[];
+    var r=function(){ s=(s*1103515245+12345)%2147483648; return s/2147483648; };
+    for(var k=0;k<16;k++){
+      var a=r()*Math.PI*2, rad=0.05+r()*0.17;
+      pts.push({x:0.5+Math.cos(a)*rad,y:0.5+Math.sin(a)*rad,c:1});
+    }
+    for(var k2=0;k2<20;k2++){
+      var a2=r()*Math.PI*2, rad2=0.38+r()*0.09;
+      pts.push({x:0.5+Math.cos(a2)*rad2,y:0.5+Math.sin(a2)*rad2,c:0});
+    }
+    return pts;
+  }
+  var DATASETS={
+    blobs:{pts:blobs(),range:[-0.08,1.08],desc:"<strong>Dos grupos separables.</strong> Como las tarjetas de izquierda y derecha: existe una recta que los separa. Entrena y comprueba que la neurona la encuentra siempre, parta de donde parta."},
+    and:{pts:logicPoints(function(a,b){return a&&b?1:0;}),range:[-0.35,1.35],desc:"<strong>AND:</strong> responde 1 solo si x₁=1 <em>y</em> x₂=1. Tres azules y un naranja en la esquina. Una recta basta: sepáralo."},
+    or:{pts:logicPoints(function(a,b){return a||b?1:0;}),range:[-0.35,1.35],desc:"<strong>OR:</strong> responde 1 si x₁=1 <em>o</em> x₂=1 (o ambas). También separable con una recta, en otra posición."},
+    xor:{pts:logicPoints(function(a,b){return a!==b?1:0;}),range:[-0.35,1.35],desc:"<strong>XOR:</strong> responde 1 si las entradas son <em>distintas</em>. Los naranjas quedan en esquinas opuestas. Entrena todo lo que quieras: nunca llegará a cero errores."},
+    circle:{pts:circle(),range:[-0.08,1.08],desc:"<strong>Círculo:</strong> naranja dentro, azul fuera. La frontera correcta es una curva cerrada; una recta no puede cerrarse. Mismo muro que XOR, con otra forma."}
+  };
+
+  /* ---------- simulator state ---------- */
+  var dsKey="blobs", W=[0.4,-0.3], B=0.1, LR=0.4;
+  var idx=0, steps=0, epochs=0, updates=0, current=-1, running=false, timer=null, runCount=0, recountTimer=null;
+  var canvas=$("plane"), ctx=canvas.getContext("2d");
+
+  function pts(){return DATASETS[dsKey].pts;}
+  function predict(p){ return (W[0]*p.x+W[1]*p.y+B)>0?1:0; }
+  function errors(){ return pts().filter(function(p){return predict(p)!==p.c;}).length; }
+
+  function logLine(html,cls){
+    var log=$("log"), div=document.createElement("div");
+    if(cls)div.className=cls;
+    div.innerHTML=html;
+    log.appendChild(div);
+    while(log.children.length>60)log.removeChild(log.firstChild);
+    log.scrollTop=log.scrollHeight;
+  }
+
+  function draw(){
+    var dpr=window.devicePixelRatio||1;
+    var size=canvas.clientWidth;
+    if(canvas.width!==Math.round(size*dpr)){canvas.width=size*dpr;canvas.height=size*dpr;}
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    var dark=window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var range=DATASETS[dsKey].range, lo=range[0], hi=range[1], span=hi-lo;
+    var X=function(v){return (v-lo)/span*size;};
+    var Y=function(v){return size-(v-lo)/span*size;};
+    ctx.clearRect(0,0,size,size);
+
+    /* shading by predicted class */
+    var cell=size/56;
+    for(var gx=0;gx<56;gx++)for(var gy=0;gy<56;gy++){
+      var vx=lo+(gx+0.5)/56*span, vy=lo+(gy+0.5)/56*span;
+      var z=W[0]*vx+W[1]*vy+B;
+      ctx.fillStyle=z>0?(dark?"rgba(255,154,92,0.13)":"rgba(214,84,13,0.10)")
+                       :(dark?"rgba(110,168,255,0.13)":"rgba(29,95,196,0.10)");
+      ctx.fillRect(gx*cell,size-(gy+1)*cell,cell+1,cell+1);
+    }
+    /* grid */
+    ctx.strokeStyle=dark?"rgba(255,255,255,0.10)":"rgba(0,0,0,0.10)";
+    ctx.lineWidth=1;
+    [0,0.5,1].forEach(function(v){
+      ctx.beginPath();ctx.moveTo(X(v),0);ctx.lineTo(X(v),size);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(0,Y(v));ctx.lineTo(size,Y(v));ctx.stroke();
+    });
+    ctx.fillStyle=dark?"#a7bab3":"#52625d";
+    ctx.font="12px 'IBM Plex Mono',monospace";
+    ctx.fillText("x₁ →",size-42,size-10);
+    ctx.fillText("x₂ ↑",8,18);
+
+    /* boundary line w1 x + w2 y + b = 0 clipped to box */
+    var cand=[];
+    if(Math.abs(W[1])>1e-9){cand.push([lo,-(W[0]*lo+B)/W[1]]);cand.push([hi,-(W[0]*hi+B)/W[1]]);}
+    if(Math.abs(W[0])>1e-9){cand.push([-(W[1]*lo+B)/W[0],lo]);cand.push([-(W[1]*hi+B)/W[0],hi]);}
+    cand=cand.filter(function(p){return p[0]>=lo-1e-9&&p[0]<=hi+1e-9&&p[1]>=lo-1e-9&&p[1]<=hi+1e-9;});
+    if(cand.length>=2){
+      ctx.strokeStyle=dark?"#4cc9b0":"#0e6e62";ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(X(cand[0][0]),Y(cand[0][1]));ctx.lineTo(X(cand[cand.length-1][0]),Y(cand[cand.length-1][1]));ctx.stroke();
+    }
+    /* points */
+    pts().forEach(function(p,i){
+      var px=X(p.x),py=Y(p.y),wrong=predict(p)!==p.c;
+      if(i===current){
+        ctx.strokeStyle=dark?"#f0a24a":"#b45309";ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.arc(px,py,15,0,Math.PI*2);ctx.stroke();
+      }
+      ctx.fillStyle=p.c===1?(dark?"#ff9a5c":"#d6540d"):(dark?"#6ea8ff":"#1d5fc4");
+      ctx.strokeStyle=wrong?(dark?"#ff8a7a":"#b3261e"):(dark?"#0b1110":"#ffffff");
+      ctx.lineWidth=wrong?3:2;
+      if(p.c===1){ctx.beginPath();ctx.arc(px,py,8,0,Math.PI*2);ctx.fill();ctx.stroke();}
+      else{ctx.beginPath();ctx.rect(px-7.5,py-7.5,15,15);ctx.fill();ctx.stroke();}
+      if(dsKey==="and"||dsKey==="or"||dsKey==="xor"){
+        ctx.fillStyle=dark?"#e8f0ed":"#16211e";ctx.font="11px 'IBM Plex Mono',monospace";
+        ctx.fillText("("+p.x+","+p.y+")",px+12,py-10);
+      }
+    });
+  }
+
+  function syncUI(last){
+    var e=errors(), n=pts().length;
+    $("stStep").textContent=steps;
+    $("stEpoch").textContent=epochs;
+    $("stErr").textContent=e+" / "+n;
+    $("stAcc").textContent=Math.round((n-e)/n*100)+" %";
+    $("slW1").value=Math.max(-2,Math.min(2,W[0]));
+    $("slW2").value=Math.max(-2,Math.min(2,W[1]));
+    $("slB").value=Math.max(-2,Math.min(2,B));
+    $("outW1").textContent=fmt(W[0]);
+    $("outW2").textContent=fmt(W[1]);
+    $("outB").textContent=fmt(B);
+    $("outLR").textContent=fmt(LR);
+    var st=$("status");
+    if(e===0){
+      st.textContent="✓ Separados: la frontera acierta todos los ejemplos. Eso es todo lo que el perceptrón promete… cuando la recta existe.";
+      st.className="status good";
+    }else if(steps>0&&(dsKey==="xor"||dsKey==="circle")){
+      st.textContent="Sigue fallando "+e+" de "+n+". No es falta de vueltas: ninguna recta puede con este problema. La salida está en la sección 2.";
+      st.className="status bad";
+    }else{
+      st.textContent=e+" de "+n+" ejemplos caen al lado equivocado de la frontera (con borde rojo).";
+      st.className="status";
+    }
+    if(last){
+      var statErr=$("statErr");
+      statErr.classList.remove("recounted");
+      void statErr.offsetWidth;
+      statErr.classList.add("recounted");
+      if(recountTimer)clearTimeout(recountTimer);
+      recountTimer=setTimeout(function(){statErr.classList.remove("recounted");},650);
+      /* Corrección desglosada con los números de este ejemplo, a 3 decimales
+         para que la aritmética cuadre a la vista: peso antes, Δ término a
+         término y peso después, para w1, w2 y el sesgo. */
+      var f3=function(v){return fmt(v,3);};
+      var err=last.p.c-last.yhat, corr;
+      if(err===0){
+        corr="<br><span class='dim'>corrección:</span> <span class='ok'>ninguna</span> — como ŷ = y, el error y−ŷ = 0 y Δw = η·0·x = 0, así que no hay nada que empujar. Los pesos quedan como estaban: w₁="+f3(last.w[0])+", w₂="+f3(last.w[1])+", b="+f3(last.b)+".";
+      }else{
+        var dw1=LR*err*last.p.x, dw2=LR*err*last.p.y, db=LR*err;
+        corr="<br><span class='dim'>corrección paso a paso — error y−ŷ = "+last.p.c+"−"+last.yhat+" = "+err+", paso η = "+f3(LR)+":</span>"+
+          "<br>Δw₁ = η·(y−ŷ)·x₁ = ("+f3(LR)+")·("+err+")·("+f3(last.p.x)+") = <b>"+f3(dw1)+"</b>"+
+          "<br>w₁: "+f3(last.w[0])+" + ("+f3(dw1)+") = <b>"+f3(last.w[0]+dw1)+"</b> <span class='dim'>(antes → después)</span>"+
+          "<br>Δw₂ = η·(y−ŷ)·x₂ = ("+f3(LR)+")·("+err+")·("+f3(last.p.y)+") = <b>"+f3(dw2)+"</b>"+
+          "<br>w₂: "+f3(last.w[1])+" + ("+f3(dw2)+") = <b>"+f3(last.w[1]+dw2)+"</b> <span class='dim'>(antes → después)</span>"+
+          "<br>Δb = η·(y−ŷ) = ("+f3(LR)+")·("+err+") = <b>"+f3(db)+"</b> <span class='dim'>(el sesgo no multiplica por x: su «entrada» es siempre 1)</span>"+
+          "<br>b: "+f3(last.b)+" + ("+f3(db)+") = <b>"+f3(last.b+db)+"</b> <span class='dim'>(antes → después)</span>";
+      }
+      $("formula").innerHTML=
+        "ejemplo: x₁="+fmt(last.p.x)+", x₂="+fmt(last.p.y)+" &nbsp;<span class='dim'>(respuesta correcta: "+last.p.c+")</span><br>"+
+        "z = ("+fmt(last.w[0])+")·("+fmt(last.p.x)+") + ("+fmt(last.w[1])+")·("+fmt(last.p.y)+") + ("+fmt(last.b)+") = <b>"+fmt(last.z)+"</b><br>"+
+        "responde ŷ = "+last.yhat+" &nbsp;→&nbsp; "+(last.yhat===last.p.c
+          ?"<span class='ok'>correcto: no se toca nada</span>"
+          :"<span class='ko'>error: toca corregir los pesos</span>")+
+        corr+
+        "<br><span class='dim'>recuento tras este ejemplo, con los pesos "+(last.yhat===last.p.c?"sin tocar":"ya corregidos")+", sobre los "+n+" ejemplos:</span> <b>"+e+" / "+n+" errores ahora</b>";
+    }else{
+      $("formula").innerHTML="z = w₁x₁ + w₂x₂ + b = ("+fmt(W[0])+")·x₁ + ("+fmt(W[1])+")·x₂ + ("+fmt(B)+")<br><span class='dim'>Pulsa «Un ejemplo» y mira el cálculo completo, con su corrección si falla.</span>";
+    }
+    draw();
+  }
+
+  function step(){
+    var p=pts()[idx];
+    var wBefore=[W[0],W[1]], bBefore=B;
+    var z=W[0]*p.x+W[1]*p.y+B, yhat=z>0?1:0;
+    current=idx; steps++;
+    if(yhat!==p.c){
+      var d=LR*(p.c-yhat);
+      W[0]+=d*p.x; W[1]+=d*p.y; B+=d; updates++;
+    }
+    /* Recuento inmediato con los pesos ya corregidos (o intactos si acertó):
+       se vuelve a pasar la neurona por todo el conjunto tras cada ejemplo,
+       no solo al completar la vuelta. syncUI() repite este mismo cálculo
+       para pintar el contador «errores ahora» y el acierto. */
+    var eNow=errors(), nNow=pts().length;
+    if(yhat!==p.c){
+      logLine("ej. "+steps+"  ("+fmt(p.x)+","+fmt(p.y)+") z="+fmt(z)+" ŷ="+yhat+" y="+p.c+"  → ERROR, corrijo pesos · recuento: "+eNow+"/"+nNow+" errores ahora","ko");
+    }else{
+      logLine("ej. "+steps+"  ("+fmt(p.x)+","+fmt(p.y)+") z="+fmt(z)+" ŷ="+yhat+" y="+p.c+"  → correcto · recuento: "+eNow+"/"+nNow+" errores ahora","ok");
+    }
+    idx++;
+    if(idx>=pts().length){idx=0;epochs++;logLine("— vuelta "+epochs+" completa · errores ahora: "+errors()+" · correcciones totales: "+updates+" —","dim");}
+    syncUI({p:p,w:wBefore,b:bBefore,z:z,yhat:yhat});
+    if(errors()===0&&running)stopRun();
+  }
+
+  function stopRun(){
+    running=false;
+    if(timer)clearInterval(timer);
+    timer=null;
+    $("btnRun").textContent="Ejecutar";
+  }
+  function resetWeights(announce){
+    stopRun();
+    W=[0.4,-0.3];B=0.1;idx=0;steps=0;epochs=0;updates=0;current=-1;runCount=0;
+    $("log").innerHTML="";
+    logLine("IBM 704 · SIMULACIÓN DEL PERCEPTRÓN","dim");
+    logLine("pesos iniciales: w₁=0,40  w₂=−0,30  b=0,10","dim");
+    if(announce)logLine(announce,"dim");
+    syncUI(null);
+  }
+
+  document.querySelectorAll("[data-ds]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      document.querySelectorAll("[data-ds]").forEach(function(b){b.setAttribute("aria-pressed","false");});
+      btn.setAttribute("aria-pressed","true");
+      dsKey=btn.getAttribute("data-ds");
+      $("dsDesc").innerHTML=DATASETS[dsKey].desc;
+      resetWeights("conjunto cargado: "+btn.textContent.trim());
+    });
+  });
+  $("btnStep").addEventListener("click",function(){stopRun();step();});
+  $("btnEpoch").addEventListener("click",function(){
+    stopRun();
+    var n=pts().length;
+    for(var k=0;k<n;k++)step();
+  });
+  $("btnRun").addEventListener("click",function(){
+    if(running){stopRun();return;}
+    running=true;runCount=0;
+    $("btnRun").textContent="Pausar";
+    timer=setInterval(function(){
+      step();runCount++;
+      if(runCount>=240){stopRun();logLine("— pausa automática tras 240 ejemplos —","dim");}
+    },420);
+  });
+  $("btnReset").addEventListener("click",function(){resetWeights("pesos reiniciados");});
+  [["slW1",function(v){W[0]=v;}],["slW2",function(v){W[1]=v;}],["slB",function(v){B=v;}]].forEach(function(pair){
+    $(pair[0]).addEventListener("input",function(ev){
+      stopRun();pair[1](parseFloat(ev.target.value));current=-1;syncUI(null);
+    });
+  });
+  $("slLR").addEventListener("input",function(ev){LR=parseFloat(ev.target.value);$("outLR").textContent=fmt(LR);});
+  window.addEventListener("resize",draw);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+  $("dsDesc").innerHTML=DATASETS[dsKey].desc;
+  resetWeights("conjunto cargado: Dos grupos");
+
+  /* ---------- layers explorer ---------- */
+  var hidden=0, width=3;
+  var ROLE_TEXT={
+    input:["Entrada (x₁, x₂)","Los datos tal cual llegan. Esta capa no transforma ni aprende: solo presenta."],
+    out0:["Salida — la única que aprende","Traza una recta sobre los datos en bruto. Si el problema no es separable con una recta, no hay pesos que lo salven."],
+    outN:["Salida","Sigue trazando una recta, pero sobre los rasgos que le entrega la capa anterior, no sobre los datos en bruto."],
+    h1:["Oculta 1 — primeros rasgos","Cada neurona traza su propio corte recto sobre los datos («¿a la izquierda de esta línea?»). Juntas redescriben el punto como una lista de rasgos."],
+    h2:["Oculta 2 — rasgos de rasgos","Combina los rasgos anteriores en otros más elaborados («esquina», «borde», «parte de…»). La frontera gana esquinas y regiones."],
+    h3:["Oculta 3 — composición profunda","Más niveles de composición: descripciones cada vez más abstractas y fronteras de forma casi arbitraria."]
+  };
+  function drawNet(){
+    var svg=$("netSvg");
+    var cols=[2];
+    for(var i=0;i<hidden;i++)cols.push(width);
+    cols.push(1);
+    var Wd=720,Ht=330,padX=80;
+    var xs=cols.map(function(_,i){return cols.length===1?Wd/2:padX+i*(Wd-2*padX)/(cols.length-1);});
+    var pos=cols.map(function(n,ci){
+      var arr=[];
+      for(var k=0;k<n;k++)arr.push([xs[ci],Ht/2+(k-(n-1)/2)*56]);
+      return arr;
+    });
+    var s="";
+    for(var c=0;c<cols.length-1;c++)
+      pos[c].forEach(function(a){pos[c+1].forEach(function(b){
+        s+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="var(--line)" stroke-width="1.4"/>';
+      });});
+    var labels=["ENTRADA"];
+    for(var h=1;h<=hidden;h++)labels.push("OCULTA "+h);
+    labels.push("SALIDA");
+    pos.forEach(function(col,ci){
+      col.forEach(function(p){
+        var fill=ci===0?"var(--panel2)":(ci===cols.length-1?"var(--teal-soft)":"var(--amber-soft)");
+        var stroke=ci===cols.length-1?"var(--teal)":"var(--muted)";
+        s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="19" fill="'+fill+'" stroke="'+stroke+'" stroke-width="1.8"/>';
+      });
+      s+='<text x="'+xs[ci]+'" y="'+(Ht-14)+'" text-anchor="middle" font-size="12" letter-spacing="1.5" fill="var(--muted)" font-family="IBM Plex Mono,monospace">'+labels[ci]+'</text>';
+    });
+    svg.innerHTML=s;
+
+    var params=0;
+    for(var c2=0;c2<cols.length-1;c2++)params+=(cols[c2]+1)*cols[c2+1];
+    $("lyTrain").textContent=hidden+1;
+    $("lyParams").textContent=params;
+    $("lyFront").textContent=hidden===0?"recta":(hidden===1?"con esquinas":"casi libre");
+
+    var roles=[ROLE_TEXT.input];
+    if(hidden>=1)roles.push(ROLE_TEXT.h1);
+    if(hidden>=2)roles.push(ROLE_TEXT.h2);
+    if(hidden>=3)roles.push(ROLE_TEXT.h3);
+    roles.push(hidden===0?ROLE_TEXT.out0:ROLE_TEXT.outN);
+    $("roleList").innerHTML=roles.map(function(r){
+      return "<li><b>"+r[0]+"</b><span>"+r[1]+"</span></li>";
+    }).join("");
+    $("slWidth").disabled=hidden===0;
+    $("outWidth").textContent=width;
+  }
+  document.querySelectorAll("[data-hidden]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      document.querySelectorAll("[data-hidden]").forEach(function(b){b.setAttribute("aria-pressed","false");});
+      btn.setAttribute("aria-pressed","true");
+      hidden=parseInt(btn.getAttribute("data-hidden"),10);
+      drawNet();
+    });
+  });
+  $("slWidth").addEventListener("input",function(ev){width=parseInt(ev.target.value,10);drawNet();});
+  drawNet();
+
+  /* ---------- XOR lab ---------- */
+  var x1=0,x2=0;
+  function unitHTML(val,label,extra){
+    return '<div class="unit '+(val===1?"hot ":"")+(extra||"")+'"><span class="uv">'+val+'</span><span class="uk">'+label+'</span></div>';
+  }
+  function drawXor(){
+    var goal=x1!==x2?1:0;
+    $("swX1").textContent="x₁ = "+x1; $("swX1").setAttribute("aria-pressed",x1===1?"true":"false");
+    $("swX2").textContent="x₂ = "+x2; $("swX2").setAttribute("aria-pressed",x2===1?"true":"false");
+    $("xorGoal").textContent="XOR("+x1+","+x2+") debe dar "+goal+(goal===1?" (distintas)":" (iguales)");
+
+    var zS=x1+x2-0.5, yS=zS>0?1:0;
+    $("xorSingle").innerHTML=
+      '<div class="stack">'+unitHTML(x1,"x₁")+unitHTML(x2,"x₂")+'</div>'+
+      '<span class="arrow">— w=(1,1), b=−0,5 →</span>'+
+      unitHTML(yS,"ŷ","out"+(yS!==goal?" wrong":""));
+    var vS=$("xorSingleVerdict");
+    vS.textContent=yS===goal?"✓ Acierta este caso… pero prueba con (1,1).":"✗ Falla: con (1,1) esta recta responde 1 y XOR exige 0.";
+    vS.className="xor-verdict "+(yS===goal?"good":"bad");
+
+    var h1=(x1-x2-0.5)>0?1:0, h2=(-x1+x2-0.5)>0?1:0;
+    var yH=(h1+h2-0.5)>0?1:0;
+    $("xorHidden").innerHTML=
+      '<div class="stack">'+unitHTML(x1,"x₁")+unitHTML(x2,"x₂")+'</div>'+
+      '<span class="arrow">→</span>'+
+      '<div class="stack">'+unitHTML(h1,"h₁ solo x₁")+unitHTML(h2,"h₂ solo x₂")+'</div>'+
+      '<span class="arrow">→</span>'+
+      unitHTML(yH,"ŷ","out");
+    var vH=$("xorHiddenVerdict");
+    vH.textContent="✓ Acierta. Y acierta en las cuatro combinaciones: la capa oculta ha convertido un problema imposible en uno trivial.";
+    vH.className="xor-verdict good";
+
+    var rows=[[0,0],[0,1],[1,0],[1,1]].map(function(p){
+      var a=(p[0]-p[1]-0.5)>0?1:0, b=(-p[0]+p[1]-0.5)>0?1:0, y=(a+b-0.5)>0?1:0;
+      var cur=(p[0]===x1&&p[1]===x2)?' class="current"':"";
+      return "<tr"+cur+"><td>"+p[0]+"</td><td>"+p[1]+"</td><td>"+a+"</td><td>"+b+"</td><td>"+y+"</td><td>"+(p[0]!==p[1]?1:0)+"</td></tr>";
+    }).join("");
+    $("truthBody").innerHTML=rows;
+  }
+  $("swX1").addEventListener("click",function(){x1=x1?0:1;drawXor();});
+  $("swX2").addEventListener("click",function(){x2=x2?0:1;drawXor();});
+  drawXor();
+
+  /* ---------- quiz ---------- */
+  document.querySelectorAll("[data-quiz]").forEach(function(q){
+    var fb=q.querySelector(".fb");
+    q.querySelectorAll(".opts button").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        q.querySelectorAll(".opts button").forEach(function(b){b.classList.remove("right","wrong");});
+        if(btn.getAttribute("data-ok")==="1"){
+          btn.classList.add("right");
+          fb.classList.add("show");
+        }else{
+          btn.classList.add("wrong");
+          fb.classList.remove("show");
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
