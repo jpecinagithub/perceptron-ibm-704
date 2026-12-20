@@ -1257,7 +1257,8 @@ repetir con cada tarjeta de ejemplo:
         xtCtx.beginPath();xtCtx.moveTo(X(cand[0][0]),Y(cand[0][1]));xtCtx.lineTo(X(cand[cand.length-1][0]),Y(cand[cand.length-1][1]));xtCtx.stroke();
         xtCtx.setLineDash([]);
         xtCtx.fillStyle=lineColors[j];xtCtx.font="600 13px 'IBM Plex Mono',monospace";xtCtx.textAlign="left";
-        var lx=Math.max(6,Math.min(size-30,X(cand[0][0])+8)),ly=Math.max(16,Math.min(size-8,Y(cand[0][1])-8));
+        var lx=Math.max(6,Math.min(size-30,(X(cand[0][0])+X(cand[cand.length-1][0]))/2+8));
+        var ly=Math.max(16,Math.min(size-8,(Y(cand[0][1])+Y(cand[cand.length-1][1]))/2-8));
         xtCtx.fillText(j===0?"h₁":"h₂",lx,ly);
       }
     }
