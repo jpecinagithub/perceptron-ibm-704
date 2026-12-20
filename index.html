@@ -586,7 +586,7 @@
             <span><i class="dot"></i> XOR = 1 (distintas)</span>
             <span><i class="sq"></i> XOR = 0 (iguales)</span>
             <span>⟶ ejes de coordenadas x₁, x₂</span>
-            <span>curvas de nivel: −4, −2, −1, <strong>0</strong>, 1, 2, 4</span>
+            <span>curvas de nivel, con el <strong>0</strong> grueso y etiquetado</span>
             <span>◎ ejemplo en curso</span>
           </div>
           <p style="color:var(--muted);font-size:.92rem;margin-top:12px">El sombreado es lo que la red responde en cada punto del plano: naranja si ŷ &gt; 0,5, azul si ŷ &lt; 0,5, y más intenso cuanto más segura está. Encima van pintadas las <strong>curvas de nivel</strong> de las tres funciones: cada curva une los puntos del plano donde la función vale lo mismo, como las curvas de un mapa topográfico, y la curva gruesa es el nivel <strong>0</strong>.</p>
@@ -1261,9 +1261,21 @@ repetir con cada tarjeta de ejemplo:
     /* curvas de nivel de z_h1, z_h2 y z sobre el plano (x₁,x₂):
        cada curva une los puntos donde la función vale lo mismo.
        z_h1 y z_h2 son planos -> rectas paralelas; z se tuerce. */
+    var xtLabelSpots=[];
     var xtContours=function(fn,color,dash,anchor,prefix){
-      var N=52,vals=[],levels=[-4,-2,-1,0,1,2,4],gx,gy;
-      for(gy=0;gy<=N;gy++){vals.push([]);for(gx=0;gx<=N;gx++)vals[gy].push(fn(lo+gx/N*span,lo+gy/N*span));}
+      var N=52,vals=[],gx,gy,minV=1e18,maxV=-1e18;
+      for(gy=0;gy<=N;gy++){vals.push([]);for(gx=0;gx<=N;gx++){
+        var fv=fn(lo+gx/N*span,lo+gy/N*span);
+        vals[gy].push(fv);
+        if(fv<minV)minV=fv;
+        if(fv>maxV)maxV=fv;
+      }}
+      /* paso de nivel adaptativo: con pesos grandes las curvas no se amontonan */
+      var step=10,steps=[0.5,1,2,5,10];
+      for(var si=0;si<steps.length;si++){if((maxV-minV)/steps[si]<=6){step=steps[si];break;}}
+      var levels=[];
+      for(var lv=Math.ceil(minV/step)*step;lv<=maxV;lv+=step)levels.push(Math.round(lv*1000)/1000);
+      if(levels.indexOf(0)<0)levels.push(0);
       levels.forEach(function(level){
         var segments=[];
         for(gy=0;gy<N;gy++)for(gx=0;gx<N;gx++){
@@ -1300,22 +1312,28 @@ repetir con cada tarjeta de ejemplo:
         if(!segments.length)return;
         xtCtx.strokeStyle=color;
         xtCtx.lineWidth=level===0?3:1.2;
-        xtCtx.globalAlpha=level===0?0.95:0.55;
+        xtCtx.globalAlpha=level===0?0.95:0.45;
         xtCtx.setLineDash(dash);
         xtCtx.beginPath();
         segments.forEach(function(s){xtCtx.moveTo(X(s[0][0]),Y(s[0][1]));xtCtx.lineTo(X(s[1][0]),Y(s[1][1]));});
         xtCtx.stroke();
         xtCtx.setLineDash([]);
         xtCtx.globalAlpha=1;
-        /* etiqueta del nivel junto al tramo más cercano a su esquina de referencia */
-        var best=null,bestDist=1e18;
+        /* etiqueta del nivel junto al tramo más cercano a su esquina de
+           referencia, evitando pisar etiquetas ya colocadas */
+        var best=null,bestScore=1e18;
         segments.forEach(function(s){
           var mx=(X(s[0][0])+X(s[1][0]))/2,my=(Y(s[0][1])+Y(s[1][1]))/2;
-          var dist=(mx-anchor[0])*(mx-anchor[0])+(my-anchor[1])*(my-anchor[1]);
-          if(dist<bestDist){bestDist=dist;best=[mx,my];}
+          var score=(mx-anchor[0])*(mx-anchor[0])+(my-anchor[1])*(my-anchor[1]);
+          xtLabelSpots.forEach(function(p){
+            var dx=mx-p[0],dy=my-p[1];
+            if(dx*dx+dy*dy<38*38)score+=9000;
+          });
+          if(score<bestScore){bestScore=score;best=[mx,my];}
         });
         if(best){
-          var text=level===0?prefix+"=0":String(level).replace("-","−");
+          xtLabelSpots.push(best);
+          var text=level===0?prefix+"=0":fmt(level,level%1===0?0:1).replace("-","−");
           xtCtx.font=(level===0?"600 12px":"11px")+" 'IBM Plex Mono',monospace";
           xtCtx.textAlign="center";
           xtCtx.lineWidth=4;xtCtx.strokeStyle=dark?"rgba(11,17,16,0.85)":"rgba(247,248,247,0.85)";
