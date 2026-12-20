@@ -571,7 +571,7 @@
     <div class="panel xor-train">
       <div class="xor-train-head">
         <h3>Entrénala tú: XOR aprendiendo con retropropagación</h3>
-        <p>Arriba los pesos estaban puestos a mano. Aquí no: la red <strong>2 entradas → 2 neuronas ocultas → 1 salida</strong> parte de pesos pequeños, casi al azar (fijos, para que puedas repetir el experimento), y tiene que encontrar la solución corrigiéndose ejemplo a ejemplo, igual que en el simulador de arriba. La única diferencia de fondo es que el interruptor brusco se sustituye por una <strong>sigmoide suave</strong>, σ(z) = 1/(1+e<sup>−z</sup>), porque para repartir la culpa del error hace falta saber «cuánto» corregir, y un escalón no da esa información.</p>
+        <p>Arriba los pesos estaban puestos a mano. Aquí no: la red <strong>2 entradas → 2 neuronas ocultas → 1 salida</strong> parte de pesos pequeños, casi al azar (fijos, para que puedas repetir el experimento), y tiene que encontrar la solución corrigiéndose ejemplo a ejemplo, igual que en el simulador de arriba. La única diferencia de fondo es que el interruptor brusco se sustituye por una <strong>sigmoide suave</strong>, σ(z) = 1/(1+e<sup>−z</sup>). Ojo: la sigmoide no es solo un truco para corregir errores, <strong>forma parte de la máquina que responde</strong>: h₁, h₂ y ŷ salen de ella también cuando la red ya está entrenada y solo se le presentan ejemplos. Lo que ocurre es que, además, al ser suave permite repartir la culpa del error, porque su derivada dice «cuánto» corregir en cada peso, y un escalón no da esa información.</p>
       </div>
       <div class="sim">
         <div class="sim-left">
