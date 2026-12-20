@@ -221,6 +221,21 @@
   .xor-geo p{color:var(--muted)}
   .xor-geo p+p{margin-top:10px}
   .xor-geo strong{color:var(--ink)}
+  .xor-train{margin-top:18px}
+  .xor-train-head{padding:18px 18px 0}
+  .xor-train-head h3{font-size:1.15rem;margin-bottom:6px}
+  .xor-train-head p{color:var(--muted);max-width:78ch}
+  .xor-train-head strong{color:var(--ink)}
+  canvas.train-plane{width:100%;aspect-ratio:1/1;display:block;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+  .xor-calc{max-height:430px;overflow-y:auto;font-size:.88rem;line-height:1.75}
+  .xor-weights{font-family:"IBM Plex Mono",monospace;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.88rem;line-height:1.8;overflow-wrap:anywhere}
+  .xor-weights .dim{color:var(--muted)}
+  .xor-solution{margin-top:18px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+  .xor-solution h3{margin-bottom:8px}
+  .xor-solution p{color:var(--muted)}
+  .xor-solution p+p{margin-top:10px}
+  .xor-solution strong{color:var(--ink)}
+  .truth-wrap{overflow-x:auto}
 
   /* ---------- SAR / history ---------- */
   .sar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:stretch}
@@ -269,7 +284,7 @@
     .sim{grid-template-columns:1fr}
     .sim-left{border-right:none;border-bottom:1px solid var(--line)}
     .sim-note{grid-template-columns:1fr}
-    .layer-grid,.xor-grid,.two-col,.xor-geo{grid-template-columns:1fr}
+    .layer-grid,.xor-grid,.two-col,.xor-geo,.xor-solution{grid-template-columns:1fr}
     .sar{grid-template-columns:1fr}
     .sar .link{max-width:none;flex-direction:row}
     .sar .link .arr{transform:rotate(90deg)}
@@ -542,6 +557,76 @@
           <tr><th>x₁</th><th>x₂</th><th>h₁ «solo x₁»</th><th>h₂ «solo x₂»</th><th>salida</th><th>XOR</th></tr>
           <tbody id="truthBody"></tbody>
         </table>
+      </div>
+    </div>
+
+    <div class="panel xor-train">
+      <div class="xor-train-head">
+        <h3>Entrénala tú: XOR aprendiendo con retropropagación</h3>
+        <p>Arriba los pesos estaban puestos a mano. Aquí no: la red <strong>2 entradas → 2 neuronas ocultas → 1 salida</strong> parte de pesos pequeños, casi al azar (fijos, para que puedas repetir el experimento), y tiene que encontrar la solución corrigiéndose ejemplo a ejemplo, igual que en el simulador de arriba. La única diferencia de fondo es que el interruptor brusco se sustituye por una <strong>sigmoide suave</strong>, σ(z) = 1/(1+e<sup>−z</sup>), porque para repartir la culpa del error hace falta saber «cuánto» corregir, y un escalón no da esa información.</p>
+      </div>
+      <div class="sim">
+        <div class="sim-left">
+          <canvas id="xorPlane" class="train-plane" aria-label="Mapa XOR con ejes de coordenadas, regiones de decisión y las dos rectas de las neuronas ocultas"></canvas>
+          <div class="legend">
+            <span><i class="dot"></i> XOR = 1 (distintas)</span>
+            <span><i class="sq"></i> XOR = 0 (iguales)</span>
+            <span>⟶ ejes de coordenadas x₁, x₂</span>
+            <span>— recta de h₁</span>
+            <span>- - recta de h₂</span>
+            <span>◎ ejemplo en curso</span>
+          </div>
+          <p style="color:var(--muted);font-size:.92rem;margin-top:12px">El sombreado es lo que la red responde en cada punto del plano: naranja si ŷ &gt; 0,5, azul si ŷ &lt; 0,5, y más intenso cuanto más segura está. Al principio es casi un solo color; entrenando, las dos rectas ocultas se colocan y las esquinas naranjas quedan separadas de las azules.</p>
+        </div>
+        <div class="sim-right">
+          <div class="stats">
+            <div class="stat"><div class="v" id="xtStep">0</div><div class="k">ejemplos</div></div>
+            <div class="stat"><div class="v" id="xtEpoch">0</div><div class="k">vueltas</div></div>
+            <div class="stat"><div class="v" id="xtErr">–</div><div class="k">errores ahora</div></div>
+            <div class="stat"><div class="v" id="xtLoss">–</div><div class="k">pérdida media</div></div>
+          </div>
+          <div class="controls">
+            <button type="button" class="primary" id="xtBtnStep">Un ejemplo →</button>
+            <button type="button" id="xtBtnEpoch">Una vuelta entera</button>
+            <button type="button" id="xtBtnRun">Ejecutar</button>
+            <button type="button" id="xtBtnReset">Reiniciar pesos</button>
+            <button type="button" id="xtBtnSolution">Cargar la solución</button>
+          </div>
+          <div class="slider-row">
+            <label for="xtLR">paso η</label>
+            <input type="range" id="xtLR" min="0.1" max="3" step="0.1" value="1.5" aria-label="Paso de aprendizaje eta">
+            <output id="xtOutLR">1,50</output>
+          </div>
+          <p class="status" id="xtStatus" aria-live="polite"></p>
+          <div class="formula xor-calc" id="xtCalc" aria-label="Cálculo completo del último ejemplo, hacia delante y hacia atrás"></div>
+          <div class="xor-weights" id="xtWeights" aria-label="Pesos actuales de la red XOR"></div>
+          <div class="console" id="xtLog" aria-label="Registro de entrenamiento XOR"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel xor-solution">
+      <div>
+        <h3>La solución, escrita entera</h3>
+        <p>Con interruptores exactos, la solución que ya viste es:</p>
+        <div class="formula" style="margin:12px 0">
+          h₁ = H(x₁ − x₂ − 0,5) &nbsp;<span class="dim">«solo x₁»</span><br>
+          h₂ = H(−x₁ + x₂ − 0,5) &nbsp;<span class="dim">«solo x₂»</span><br>
+          ŷ = H(h₁ + h₂ − 0,5) &nbsp;<span class="dim">«sí si alguna de las dos»</span>
+        </div>
+        <p>Para poder entrenarla con retropropagación se usa la misma idea con sigmoides pronunciadas, multiplicando por 10: h₁ = σ(10x₁ − 10x₂ − 5), h₂ = σ(−10x₁ + 10x₂ − 5), ŷ = σ(10h₁ + 10h₂ − 5). El botón <strong>«Cargar la solución»</strong> pone esos pesos en la red de arriba para que veas el mapa y los números ya resueltos.</p>
+        <p>Y un aviso honesto: si la entrenas desde cero, la red puede llegar a <strong>otros pesos distintos</strong> que también aciertan las cuatro esquinas. No hay una única solución; hay muchas, y la retropropagación encuentra una, no necesariamente la que un humano escribiría.</p>
+      </div>
+      <div>
+        <h3>Los cuatro casos con los pesos actuales</h3>
+        <p style="margin-bottom:10px">Esta tabla se recalcula con cada ejemplo: es la foto completa de lo que la red sabe ahora mismo.</p>
+        <div class="truth-wrap">
+          <table class="truth" aria-label="Los cuatro casos XOR con los pesos actuales de la red entrenable">
+            <tr><th>x₁</th><th>x₂</th><th>h₁</th><th>h₂</th><th>ŷ</th><th>clase</th><th>XOR</th><th></th></tr>
+            <tbody id="xtTruthBody"></tbody>
+          </table>
+        </div>
+        <p style="margin-top:12px">La <strong>pérdida media</strong> es el promedio de ½(y−ŷ)² en los cuatro casos: vale 0 solo si ŷ coincide exactamente con la respuesta en todos. Clasificar bien las cuatro esquinas llega antes que bajar la pérdida casi a cero; lo segundo es la red ganando seguridad.</p>
       </div>
     </div>
   </section>
@@ -1066,6 +1151,269 @@ repetir con cada tarjeta de ejemplo:
   $("swX1").addEventListener("click",function(){x1=x1?0:1;drawXor();});
   $("swX2").addEventListener("click",function(){x2=x2?0:1;drawXor();});
   drawXor();
+
+  /* ---------- XOR entrenable: capa oculta + retropropagación ---------- */
+  var XT_DATA=[{x:[0,0],y:0},{x:[0,1],y:1},{x:[1,0],y:1},{x:[1,1],y:0}];
+  var XT_INIT={W:[[0.8,-0.6],[-0.5,0.9]],b:[0.1,-0.2],v:[0.7,-0.8],c:0};
+  var XT_SOLUTION={W:[[10,-10],[-10,10]],b:[-5,-5],v:[10,10],c:-5};
+  var xtP=null, xtLR=1.5, xtIdx=0, xtSteps=0, xtEpochs=0, xtCurrent=-1;
+  var xtRunning=false, xtTimer=null, xtRunEpochs=0, xtLastLoggedEpoch=-1;
+  var xtCanvas=$("xorPlane"), xtCtx=xtCanvas.getContext("2d");
+  var xtClone=function(p){return {W:[p.W[0].slice(),p.W[1].slice()],b:p.b.slice(),v:p.v.slice(),c:p.c};};
+  var xtSig=function(z){return 1/(1+Math.exp(-z));};
+  var xtF3=function(v){return fmt(v,3);};
+
+  function xtForward(x,p){
+    p=p||xtP;
+    var zh=[p.W[0][0]*x[0]+p.W[0][1]*x[1]+p.b[0], p.W[1][0]*x[0]+p.W[1][1]*x[1]+p.b[1]];
+    var h=[xtSig(zh[0]),xtSig(zh[1])];
+    var zo=p.v[0]*h[0]+p.v[1]*h[1]+p.c;
+    return {zh:zh,h:h,zo:zo,o:xtSig(zo)};
+  }
+  function xtMetrics(){
+    var errors=0,loss=0;
+    XT_DATA.forEach(function(d){
+      var o=xtForward(d.x).o;
+      if((o>0.5?1:0)!==d.y)errors++;
+      loss+=0.5*(d.y-o)*(d.y-o);
+    });
+    return {errors:errors,loss:loss/XT_DATA.length};
+  }
+  function xtLogLine(html,cls){
+    var log=$("xtLog"),div=document.createElement("div");
+    if(cls)div.className=cls;
+    div.innerHTML=html;
+    log.appendChild(div);
+    while(log.children.length>80)log.removeChild(log.firstChild);
+    log.scrollTop=log.scrollHeight;
+  }
+  function xtWeightsHTML(){
+    return "<span class='dim'>h₁:</span> w₁₁="+xtF3(xtP.W[0][0])+" · w₁₂="+xtF3(xtP.W[0][1])+" · b₁="+xtF3(xtP.b[0])+"<br>"+
+      "<span class='dim'>h₂:</span> w₂₁="+xtF3(xtP.W[1][0])+" · w₂₂="+xtF3(xtP.W[1][1])+" · b₂="+xtF3(xtP.b[1])+"<br>"+
+      "<span class='dim'>salida:</span> v₁="+xtF3(xtP.v[0])+" · v₂="+xtF3(xtP.v[1])+" · b₃="+xtF3(xtP.c)+
+      "<br><span class='dim'>w₁₁ es el peso de x₁ hacia h₁, w₁₂ el de x₂ hacia h₁, y así con h₂; v₁ y v₂ llevan h₁ y h₂ a la salida.</span>";
+  }
+  function xtTruthHTML(){
+    return XT_DATA.map(function(d,i){
+      var f=xtForward(d.x),cls=f.o>0.5?1:0;
+      return "<tr"+(i===xtCurrent?' class="current"':"")+"><td>"+d.x[0]+"</td><td>"+d.x[1]+"</td><td>"+xtF3(f.h[0])+"</td><td>"+xtF3(f.h[1])+"</td><td>"+xtF3(f.o)+"</td><td>"+cls+"</td><td>"+d.y+"</td><td>"+(cls===d.y?"✓":"✗")+"</td></tr>";
+    }).join("");
+  }
+  function xtDrawPlane(){
+    var dpr=window.devicePixelRatio||1,size=xtCanvas.clientWidth;
+    if(!size)return;
+    if(xtCanvas.width!==Math.round(size*dpr)){xtCanvas.width=size*dpr;xtCanvas.height=size*dpr;}
+    xtCtx.setTransform(dpr,0,0,dpr,0,0);
+    var dark=window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var lo=-0.35,hi=1.35,span=hi-lo;
+    var X=function(v){return (v-lo)/span*size;};
+    var Y=function(v){return size-(v-lo)/span*size;};
+    xtCtx.clearRect(0,0,size,size);
+    /* sombreado según ŷ en cada punto del plano */
+    var cell=size/56;
+    for(var gx=0;gx<56;gx++)for(var gy=0;gy<56;gy++){
+      var vx=lo+(gx+0.5)/56*span,vy=lo+(gy+0.5)/56*span;
+      var o=xtForward([vx,vy]).o,alpha=0.07+0.20*Math.abs(o-0.5)*2;
+      xtCtx.fillStyle=o>0.5
+        ?(dark?"rgba(255,154,92,"+alpha+")":"rgba(214,84,13,"+alpha+")")
+        :(dark?"rgba(110,168,255,"+alpha+")":"rgba(29,95,196,"+alpha+")");
+      xtCtx.fillRect(gx*cell,size-(gy+1)*cell,cell+1,cell+1);
+    }
+    /* rejilla */
+    xtCtx.strokeStyle=dark?"rgba(255,255,255,0.10)":"rgba(0,0,0,0.10)";
+    xtCtx.lineWidth=1;
+    [0,0.5,1].forEach(function(v){
+      xtCtx.beginPath();xtCtx.moveTo(X(v),0);xtCtx.lineTo(X(v),size);xtCtx.stroke();
+      xtCtx.beginPath();xtCtx.moveTo(0,Y(v));xtCtx.lineTo(size,Y(v));xtCtx.stroke();
+    });
+    /* ejes de coordenadas */
+    var axisColor=dark?"rgba(232,240,237,0.88)":"rgba(22,33,30,0.88)";
+    xtCtx.strokeStyle=axisColor;xtCtx.fillStyle=axisColor;xtCtx.lineWidth=2;
+    xtCtx.beginPath();xtCtx.moveTo(0,Y(0));xtCtx.lineTo(size-9,Y(0));xtCtx.stroke();
+    xtCtx.beginPath();xtCtx.moveTo(size-9,Y(0));xtCtx.lineTo(size-20,Y(0)-5);xtCtx.lineTo(size-20,Y(0)+5);xtCtx.closePath();xtCtx.fill();
+    xtCtx.beginPath();xtCtx.moveTo(X(0),size);xtCtx.lineTo(X(0),9);xtCtx.stroke();
+    xtCtx.beginPath();xtCtx.moveTo(X(0),9);xtCtx.lineTo(X(0)-5,20);xtCtx.lineTo(X(0)+5,20);xtCtx.closePath();xtCtx.fill();
+    xtCtx.font="12px 'IBM Plex Mono',monospace";
+    [0,0.5,1].forEach(function(v){
+      var label=v===0.5?"0,5":String(v);
+      xtCtx.beginPath();xtCtx.moveTo(X(v),Y(0)-4);xtCtx.lineTo(X(v),Y(0)+4);xtCtx.stroke();
+      xtCtx.beginPath();xtCtx.moveTo(X(0)-4,Y(v));xtCtx.lineTo(X(0)+4,Y(v));xtCtx.stroke();
+      xtCtx.textAlign="center";xtCtx.fillText(label,X(v),Math.min(size-4,Y(0)+18));
+      if(v!==0){xtCtx.textAlign="right";xtCtx.fillText(label,X(0)-8,Y(v)+4);}
+    });
+    xtCtx.font="600 13px 'IBM Plex Mono',monospace";
+    xtCtx.textAlign="right";xtCtx.fillText("x₁",size-12,Y(0)-10);
+    xtCtx.textAlign="left";xtCtx.fillText("x₂",X(0)+10,20);
+    /* rectas de las neuronas ocultas: w·x+b=0 para h₁ y h₂ */
+    var lineColors=[dark?"#4cc9b0":"#0e6e62",dark?"#f0a24a":"#b45309"];
+    for(var j=0;j<2;j++){
+      var w=xtP.W[j],bb=xtP.b[j],cand=[];
+      if(Math.abs(w[1])>1e-9){cand.push([lo,-(w[0]*lo+bb)/w[1]]);cand.push([hi,-(w[0]*hi+bb)/w[1]]);}
+      if(Math.abs(w[0])>1e-9){cand.push([-(w[1]*lo+bb)/w[0],lo]);cand.push([-(w[1]*hi+bb)/w[0],hi]);}
+      cand=cand.filter(function(p){return p[0]>=lo-1e-9&&p[0]<=hi+1e-9&&p[1]>=lo-1e-9&&p[1]<=hi+1e-9;});
+      if(cand.length>=2){
+        xtCtx.strokeStyle=lineColors[j];xtCtx.lineWidth=3;
+        xtCtx.setLineDash(j===1?[8,6]:[]);
+        xtCtx.beginPath();xtCtx.moveTo(X(cand[0][0]),Y(cand[0][1]));xtCtx.lineTo(X(cand[cand.length-1][0]),Y(cand[cand.length-1][1]));xtCtx.stroke();
+        xtCtx.setLineDash([]);
+        xtCtx.fillStyle=lineColors[j];xtCtx.font="600 13px 'IBM Plex Mono',monospace";xtCtx.textAlign="left";
+        var lx=Math.max(6,Math.min(size-30,X(cand[0][0])+8)),ly=Math.max(16,Math.min(size-8,Y(cand[0][1])-8));
+        xtCtx.fillText(j===0?"h₁":"h₂",lx,ly);
+      }
+    }
+    /* las cuatro esquinas */
+    XT_DATA.forEach(function(d,i){
+      var px=X(d.x[0]),py=Y(d.x[1]),o=xtForward(d.x).o,wrong=(o>0.5?1:0)!==d.y;
+      if(i===xtCurrent){
+        xtCtx.strokeStyle=dark?"#f0a24a":"#b45309";xtCtx.lineWidth=2.5;
+        xtCtx.beginPath();xtCtx.arc(px,py,16,0,Math.PI*2);xtCtx.stroke();
+      }
+      xtCtx.fillStyle=d.y===1?(dark?"#ff9a5c":"#d6540d"):(dark?"#6ea8ff":"#1d5fc4");
+      xtCtx.strokeStyle=wrong?(dark?"#ff8a7a":"#b3261e"):(dark?"#0b1110":"#ffffff");
+      xtCtx.lineWidth=wrong?3:2;
+      if(d.y===1){xtCtx.beginPath();xtCtx.arc(px,py,9,0,Math.PI*2);xtCtx.fill();xtCtx.stroke();}
+      else{xtCtx.beginPath();xtCtx.rect(px-8,py-8,16,16);xtCtx.fill();xtCtx.stroke();}
+      xtCtx.fillStyle=dark?"#e8f0ed":"#16211e";xtCtx.font="11px 'IBM Plex Mono',monospace";
+      xtCtx.textAlign=d.x[0]===1?"right":"left";
+      xtCtx.fillText("("+d.x[0]+","+d.x[1]+")",px+(d.x[0]===1?-14:14),py+(d.x[1]===1?-12:20));
+    });
+    xtCtx.textAlign="left";
+  }
+  function xtCalcHTML(last){
+    var d=last.d,f=last.f,before=last.before;
+    var cls=f.o>0.5?1:0;
+    var html="<span class='dim'>ejemplo:</span> x₁="+d.x[0]+", x₂="+d.x[1]+" &nbsp;<span class='dim'>(XOR debe dar y="+d.y+")</span>"+
+      "<br><span class='dim'>hacia delante — capa oculta:</span>"+
+      "<br>z<sub>h₁</sub> = ("+xtF3(before.W[0][0])+")·"+d.x[0]+" + ("+xtF3(before.W[0][1])+")·"+d.x[1]+" + ("+xtF3(before.b[0])+") = <b>"+xtF3(f.zh[0])+"</b> → h₁ = σ(z<sub>h₁</sub>) = <b>"+xtF3(f.h[0])+"</b>"+
+      "<br>z<sub>h₂</sub> = ("+xtF3(before.W[1][0])+")·"+d.x[0]+" + ("+xtF3(before.W[1][1])+")·"+d.x[1]+" + ("+xtF3(before.b[1])+") = <b>"+xtF3(f.zh[1])+"</b> → h₂ = σ(z<sub>h₂</sub>) = <b>"+xtF3(f.h[1])+"</b>"+
+      "<br><span class='dim'>hacia delante — salida:</span>"+
+      "<br>z = ("+xtF3(before.v[0])+")·("+xtF3(f.h[0])+") + ("+xtF3(before.v[1])+")·("+xtF3(f.h[1])+") + ("+xtF3(before.c)+") = <b>"+xtF3(f.zo)+"</b> → ŷ = σ(z) = <b>"+xtF3(f.o)+"</b>"+
+      "<br>clase = "+cls+" &nbsp;→&nbsp; "+(cls===d.y?"<span class='ok'>acierta la esquina</span>":"<span class='ko'>falla la esquina</span>")+
+      " &nbsp;<span class='dim'>error e = y−ŷ = "+d.y+"−"+xtF3(f.o)+" = <b>"+xtF3(last.e)+"</b> (aunque acierte, si ŷ no es exactamente y, sigue habiendo algo que corregir)</span>"+
+      "<br><span class='dim'>hacia atrás — primero la salida, con paso η="+xtF3(xtLR)+":</span>"+
+      "<br>δ<sub>salida</sub> = e·ŷ·(1−ŷ) = ("+xtF3(last.e)+")·("+xtF3(f.o)+")·("+xtF3(1-f.o)+") = <b>"+xtF3(last.dOut)+"</b>"+
+      "<br>Δv₁ = η·δ<sub>salida</sub>·h₁ = <b>"+xtF3(last.dv[0])+"</b> → v₁: "+xtF3(before.v[0])+" → <b>"+xtF3(xtP.v[0])+"</b>"+
+      "<br>Δv₂ = η·δ<sub>salida</sub>·h₂ = <b>"+xtF3(last.dv[1])+"</b> → v₂: "+xtF3(before.v[1])+" → <b>"+xtF3(xtP.v[1])+"</b>"+
+      "<br>Δb₃ = η·δ<sub>salida</sub> = <b>"+xtF3(last.dc)+"</b> → b₃: "+xtF3(before.c)+" → <b>"+xtF3(xtP.c)+"</b>";
+    for(var j=0;j<2;j++){
+      var sub=j===0?"₁":"₂";
+      html+="<br><span class='dim'>hacia atrás — neurona oculta h"+sub+" (su culpa llega a través de v"+sub+", el peso que la conecta con la salida):</span>"+
+        "<br>δ<sub>h"+sub+"</sub> = δ<sub>salida</sub>·v"+sub+"·h"+sub+"·(1−h"+sub+") = ("+xtF3(last.dOut)+")·("+xtF3(before.v[j])+")·("+xtF3(f.h[j])+")·("+xtF3(1-f.h[j])+") = <b>"+xtF3(last.dh[j])+"</b>"+
+        "<br>Δw"+sub+"₁ = η·δ<sub>h"+sub+"</sub>·x₁ = <b>"+xtF3(last.dW[j][0])+"</b> → w"+sub+"₁: "+xtF3(before.W[j][0])+" → <b>"+xtF3(xtP.W[j][0])+"</b>"+
+        "<br>Δw"+sub+"₂ = η·δ<sub>h"+sub+"</sub>·x₂ = <b>"+xtF3(last.dW[j][1])+"</b> → w"+sub+"₂: "+xtF3(before.W[j][1])+" → <b>"+xtF3(xtP.W[j][1])+"</b>"+
+        "<br>Δb"+sub+" = η·δ<sub>h"+sub+"</sub> = <b>"+xtF3(last.db[j])+"</b> → b"+sub+": "+xtF3(before.b[j])+" → <b>"+xtF3(xtP.b[j])+"</b>";
+    }
+    var m=xtMetrics();
+    html+="<br><span class='dim'>recuento tras este ejemplo, con los pesos ya corregidos:</span> <b>"+m.errors+" / 4 errores</b> · pérdida media <b>"+xtF3(m.loss)+"</b>";
+    return html;
+  }
+  function xtSync(last,placeholder){
+    var m=xtMetrics();
+    $("xtStep").textContent=xtSteps;
+    $("xtEpoch").textContent=xtEpochs;
+    $("xtErr").textContent=m.errors+" / 4";
+    $("xtLoss").textContent=xtF3(m.loss);
+    $("xtOutLR").textContent=fmt(xtLR);
+    var st=$("xtStatus");
+    if(m.errors===0&&m.loss<0.01){
+      st.textContent="✓ XOR resuelto: las cuatro esquinas bien y pérdida media por debajo de 0,01. La capa oculta ha aprendido sola una redescripción que separa el problema.";
+      st.className="status good";
+    }else if(m.errors===0){
+      st.textContent="Ya clasifica bien las cuatro esquinas. Si sigues entrenando, la pérdida seguirá bajando: es la red ganando seguridad.";
+      st.className="status good";
+    }else if(xtSteps>0){
+      st.textContent="Todavía falla "+m.errors+" de 4 esquinas. Es normal que haya una meseta larga al principio y que luego la pérdida caiga de golpe: las rectas ocultas tardan en colocarse.";
+      st.className="status";
+    }else{
+      st.textContent="Pesos iniciales pequeños, casi al azar: la red aún no sabe nada de XOR. Dale a «Un ejemplo» y mira el cálculo completo, o a «Ejecutar» y observa el mapa.";
+      st.className="status";
+    }
+    if(last)$("xtCalc").innerHTML=xtCalcHTML(last);
+    else if(placeholder)$("xtCalc").innerHTML=placeholder;
+    $("xtWeights").innerHTML=xtWeightsHTML();
+    $("xtTruthBody").innerHTML=xtTruthHTML();
+    xtDrawPlane();
+  }
+  function xtStep(logIt){
+    var d=XT_DATA[xtIdx],before=xtClone(xtP),f=xtForward(d.x,before);
+    var e=d.y-f.o,dOut=e*f.o*(1-f.o);
+    var dh=[dOut*before.v[0]*f.h[0]*(1-f.h[0]),dOut*before.v[1]*f.h[1]*(1-f.h[1])];
+    var dv=[xtLR*dOut*f.h[0],xtLR*dOut*f.h[1]],dc=xtLR*dOut;
+    var dW=[[xtLR*dh[0]*d.x[0],xtLR*dh[0]*d.x[1]],[xtLR*dh[1]*d.x[0],xtLR*dh[1]*d.x[1]]];
+    var db=[xtLR*dh[0],xtLR*dh[1]];
+    for(var j=0;j<2;j++){
+      xtP.v[j]+=dv[j];
+      xtP.W[j][0]+=dW[j][0];xtP.W[j][1]+=dW[j][1];xtP.b[j]+=db[j];
+    }
+    xtP.c+=dc;
+    xtCurrent=xtIdx;xtSteps++;
+    var last={d:d,f:f,before:before,e:e,dOut:dOut,dh:dh,dv:dv,dc:dc,dW:dW,db:db};
+    if(logIt){
+      var m=xtMetrics(),cls=f.o>0.5?1:0;
+      xtLogLine("ej. "+xtSteps+"  ("+d.x[0]+","+d.x[1]+") h₁="+xtF3(f.h[0])+" h₂="+xtF3(f.h[1])+" ŷ="+xtF3(f.o)+" y="+d.y+" → "+(cls===d.y?"correcto":"ERROR")+" · recuento: "+m.errors+"/4 · pérdida "+xtF3(m.loss),cls===d.y?"ok":"ko");
+    }
+    xtIdx++;
+    if(xtIdx>=XT_DATA.length){
+      xtIdx=0;xtEpochs++;
+      if(logIt){var m2=xtMetrics();xtLogLine("— vuelta "+xtEpochs+" completa · errores: "+m2.errors+"/4 · pérdida media: "+xtF3(m2.loss)+" —","dim");}
+    }
+    if(logIt)xtSync(last);
+    return last;
+  }
+  function xtStopRun(){
+    xtRunning=false;
+    if(xtTimer)clearInterval(xtTimer);
+    xtTimer=null;
+    $("xtBtnRun").textContent="Ejecutar";
+  }
+  function xtSolved(){
+    var m=xtMetrics();
+    return m.errors===0&&m.loss<0.01;
+  }
+  function xtReset(announce){
+    xtStopRun();
+    xtP=xtClone(XT_INIT);xtIdx=0;xtSteps=0;xtEpochs=0;xtCurrent=-1;xtLastLoggedEpoch=-1;
+    $("xtLog").innerHTML="";
+    xtLogLine("XOR · RED 2→2→1 CON RETROPROPAGACIÓN","dim");
+    xtLogLine("pesos iniciales pequeños, casi al azar (fijos para repetir el experimento)","dim");
+    if(announce)xtLogLine(announce,"dim");
+    xtSync(null,"<span class='dim'>Pulsa «Un ejemplo» y mira aquí el cálculo completo: primero hacia delante (h₁, h₂ y ŷ), después hacia atrás (cómo se reparte la culpa entre los nueve pesos).</span>");
+  }
+  $("xtBtnStep").addEventListener("click",function(){xtStopRun();xtStep(true);});
+  $("xtBtnEpoch").addEventListener("click",function(){
+    xtStopRun();
+    for(var k=0;k<XT_DATA.length;k++)xtStep(true);
+  });
+  $("xtBtnRun").addEventListener("click",function(){
+    if(xtRunning){xtStopRun();return;}
+    if(xtSolved()){xtLogLine("ya está resuelto; reinicia los pesos para volver a entrenar","dim");return;}
+    xtRunning=true;xtRunEpochs=0;
+    $("xtBtnRun").textContent="Pausar";
+    xtTimer=setInterval(function(){
+      var last=null;
+      for(var e2=0;e2<8;e2++)for(var k=0;k<XT_DATA.length;k++)last=xtStep(false);
+      xtRunEpochs+=8;
+      xtSync(last);
+      if(xtEpochs-xtLastLoggedEpoch>=25||xtSolved()){
+        var m=xtMetrics();
+        xtLogLine("vuelta "+xtEpochs+" · errores: "+m.errors+"/4 · pérdida media: "+xtF3(m.loss),m.errors===0?"ok":"dim");
+        xtLastLoggedEpoch=xtEpochs;
+      }
+      if(xtSolved()){xtStopRun();xtLogLine("✓ XOR resuelto en "+xtEpochs+" vueltas ("+xtSteps+" ejemplos)","ok");}
+      else if(xtRunEpochs>=1600){xtStopRun();xtLogLine("— pausa automática tras 1600 vueltas en esta ejecución —","dim");}
+    },110);
+  });
+  $("xtBtnReset").addEventListener("click",function(){xtReset("pesos reiniciados a los iniciales");});
+  $("xtBtnSolution").addEventListener("click",function(){
+    xtStopRun();
+    xtP=xtClone(XT_SOLUTION);xtCurrent=-1;
+    xtLogLine("solución cargada a mano: h₁=σ(10x₁−10x₂−5), h₂=σ(−10x₁+10x₂−5), ŷ=σ(10h₁+10h₂−5)","ok");
+    xtSync(null,"<span class='dim'>Estos son los pesos de la solución escrita a mano, con sigmoides pronunciadas (×10) en lugar de interruptores exactos. Mira el mapa y la tabla de los cuatro casos: cada esquina cae en su región. Si ahora pulsas «Un ejemplo», verás que las correcciones ya son casi cero, porque casi no queda error que repartir.</span>");
+  });
+  $("xtLR").addEventListener("input",function(ev){xtLR=parseFloat(ev.target.value);$("xtOutLR").textContent=fmt(xtLR);});
+  window.addEventListener("resize",xtDrawPlane);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",xtDrawPlane);
+  xtReset("conjunto cargado: XOR, las cuatro esquinas");
 
   /* ---------- quiz ---------- */
   document.querySelectorAll("[data-quiz]").forEach(function(q){
