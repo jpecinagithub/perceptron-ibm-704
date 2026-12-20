@@ -227,6 +227,14 @@
   .xor-train-head p{color:var(--muted);max-width:78ch}
   .xor-train-head strong{color:var(--ink)}
   canvas.train-plane{width:100%;aspect-ratio:1/1;display:block;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+  .field-toggles{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;font-size:.92rem}
+  .field-toggles .ft-label{color:var(--muted);font-weight:600}
+  .field-toggles label{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:7px 13px;cursor:pointer;font-family:"IBM Plex Mono",monospace;font-weight:600;min-height:40px}
+  .field-toggles input{width:18px;height:18px;accent-color:var(--teal)}
+  .field-toggles .sw{display:inline-block;width:22px;border-top:3px solid var(--teal);border-radius:2px}
+  .field-toggles .sw.zh2{border-top-style:dashed;border-top-color:var(--amber)}
+  .field-toggles .sw.zout{border-top-color:#7c3aed}
+  @media (prefers-color-scheme:dark){.field-toggles .sw.zout{border-top-color:#c4b5fd}}
   .xor-calc{max-height:430px;overflow-y:auto;font-size:.88rem;line-height:1.75}
   .xor-weights{font-family:"IBM Plex Mono",monospace;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.88rem;line-height:1.8;overflow-wrap:anywhere}
   .xor-weights .dim{color:var(--muted)}
@@ -567,16 +575,22 @@
       </div>
       <div class="sim">
         <div class="sim-left">
-          <canvas id="xorPlane" class="train-plane" aria-label="Mapa XOR con ejes de coordenadas, regiones de decisión y las dos rectas de las neuronas ocultas"></canvas>
+          <div class="field-toggles" role="group" aria-label="Funciones a pintar en el mapa XOR">
+            <span class="ft-label">Pintar en el mapa:</span>
+            <label><input type="checkbox" id="xtShowZh1" checked><span class="sw"></span>z<sub>h₁</sub></label>
+            <label><input type="checkbox" id="xtShowZh2" checked><span class="sw zh2"></span>z<sub>h₂</sub></label>
+            <label><input type="checkbox" id="xtShowZ" checked><span class="sw zout"></span>z (salida)</label>
+          </div>
+          <canvas id="xorPlane" class="train-plane" aria-label="Mapa XOR con ejes de coordenadas, regiones de decisión y curvas de nivel de z sub h1, z sub h2 y z de salida"></canvas>
           <div class="legend">
             <span><i class="dot"></i> XOR = 1 (distintas)</span>
             <span><i class="sq"></i> XOR = 0 (iguales)</span>
             <span>⟶ ejes de coordenadas x₁, x₂</span>
-            <span>— recta de h₁</span>
-            <span>- - recta de h₂</span>
+            <span>curvas de nivel: −4, −2, −1, <strong>0</strong>, 1, 2, 4</span>
             <span>◎ ejemplo en curso</span>
           </div>
-          <p style="color:var(--muted);font-size:.92rem;margin-top:12px">El sombreado es lo que la red responde en cada punto del plano: naranja si ŷ &gt; 0,5, azul si ŷ &lt; 0,5, y más intenso cuanto más segura está. Al principio es casi un solo color; entrenando, las dos rectas ocultas se colocan y las esquinas naranjas quedan separadas de las azules.</p>
+          <p style="color:var(--muted);font-size:.92rem;margin-top:12px">El sombreado es lo que la red responde en cada punto del plano: naranja si ŷ &gt; 0,5, azul si ŷ &lt; 0,5, y más intenso cuanto más segura está. Encima van pintadas las <strong>curvas de nivel</strong> de las tres funciones: cada curva une los puntos del plano donde la función vale lo mismo, como las curvas de un mapa topográfico, y la curva gruesa es el nivel <strong>0</strong>.</p>
+          <p style="color:var(--muted);font-size:.92rem;margin-top:10px">Fíjate en la diferencia: <strong>z<sub>h₁</sub> y z<sub>h₂</sub> son planos</strong>, así que sus curvas de nivel son rectas paralelas entre sí. En cambio <strong>z, la de la salida, se tuerce</strong>, porque ya no es una suma directa de x₁ y x₂: es una suma de sigmoides de z<sub>h₁</sub> y z<sub>h₂</sub>. Su curva <strong>z = 0</strong> es la frontera de decisión, el conjunto de puntos donde ŷ = 0,5. Ahí, en esa curva que ya no es una recta, está todo el truco de la capa oculta. Puedes apagar cada familia de curvas con las casillas de arriba para verlas por separado.</p>
         </div>
         <div class="sim-right">
           <div class="stats">
@@ -1244,24 +1258,83 @@ repetir con cada tarjeta de ejemplo:
     xtCtx.font="600 13px 'IBM Plex Mono',monospace";
     xtCtx.textAlign="right";xtCtx.fillText("x₁",size-12,Y(0)-10);
     xtCtx.textAlign="left";xtCtx.fillText("x₂",X(0)+10,20);
-    /* rectas de las neuronas ocultas: w·x+b=0 para h₁ y h₂ */
-    var lineColors=[dark?"#4cc9b0":"#0e6e62",dark?"#f0a24a":"#b45309"];
-    for(var j=0;j<2;j++){
-      var w=xtP.W[j],bb=xtP.b[j],cand=[];
-      if(Math.abs(w[1])>1e-9){cand.push([lo,-(w[0]*lo+bb)/w[1]]);cand.push([hi,-(w[0]*hi+bb)/w[1]]);}
-      if(Math.abs(w[0])>1e-9){cand.push([-(w[1]*lo+bb)/w[0],lo]);cand.push([-(w[1]*hi+bb)/w[0],hi]);}
-      cand=cand.filter(function(p){return p[0]>=lo-1e-9&&p[0]<=hi+1e-9&&p[1]>=lo-1e-9&&p[1]<=hi+1e-9;});
-      if(cand.length>=2){
-        xtCtx.strokeStyle=lineColors[j];xtCtx.lineWidth=3;
-        xtCtx.setLineDash(j===1?[8,6]:[]);
-        xtCtx.beginPath();xtCtx.moveTo(X(cand[0][0]),Y(cand[0][1]));xtCtx.lineTo(X(cand[cand.length-1][0]),Y(cand[cand.length-1][1]));xtCtx.stroke();
+    /* curvas de nivel de z_h1, z_h2 y z sobre el plano (x₁,x₂):
+       cada curva une los puntos donde la función vale lo mismo.
+       z_h1 y z_h2 son planos -> rectas paralelas; z se tuerce. */
+    var xtContours=function(fn,color,dash,anchor,prefix){
+      var N=52,vals=[],levels=[-4,-2,-1,0,1,2,4],gx,gy;
+      for(gy=0;gy<=N;gy++){vals.push([]);for(gx=0;gx<=N;gx++)vals[gy].push(fn(lo+gx/N*span,lo+gy/N*span));}
+      levels.forEach(function(level){
+        var segments=[];
+        for(gy=0;gy<N;gy++)for(gx=0;gx<N;gx++){
+          var x0=lo+gx/N*span,x1v=lo+(gx+1)/N*span,y0=lo+gy/N*span,y1v=lo+(gy+1)/N*span;
+          var a=vals[gy][gx],b=vals[gy][gx+1],c=vals[gy+1][gx+1],d=vals[gy+1][gx];
+          var code=(a>=level?1:0)|(b>=level?2:0)|(c>=level?4:0)|(d>=level?8:0);
+          if(code===0||code===15)continue;
+          var edge=function(e){
+            var t;
+            if(e===0){t=(level-a)/(b-a);return [x0+t*(x1v-x0),y0];}
+            if(e===1){t=(level-b)/(c-b);return [x1v,y0+t*(y1v-y0)];}
+            if(e===2){t=(level-d)/(c-d);return [x0+t*(x1v-x0),y1v];}
+            t=(level-a)/(d-a);return [x0,y0+t*(y1v-y0)];
+          };
+          var center=(a+b+c+d)/4,pairs;
+          switch(code){
+            case 1:pairs=[[3,0]];break;
+            case 2:pairs=[[0,1]];break;
+            case 3:pairs=[[3,1]];break;
+            case 4:pairs=[[1,2]];break;
+            case 5:pairs=center>=level?[[0,1],[2,3]]:[[3,0],[1,2]];break;
+            case 6:pairs=[[0,2]];break;
+            case 7:pairs=[[3,2]];break;
+            case 8:pairs=[[2,3]];break;
+            case 9:pairs=[[0,2]];break;
+            case 10:pairs=center>=level?[[3,0],[1,2]]:[[0,1],[2,3]];break;
+            case 11:pairs=[[1,2]];break;
+            case 12:pairs=[[3,1]];break;
+            case 13:pairs=[[0,1]];break;
+            default:pairs=[[3,0]];break;
+          }
+          pairs.forEach(function(pr){segments.push([edge(pr[0]),edge(pr[1])]);});
+        }
+        if(!segments.length)return;
+        xtCtx.strokeStyle=color;
+        xtCtx.lineWidth=level===0?3:1.2;
+        xtCtx.globalAlpha=level===0?0.95:0.55;
+        xtCtx.setLineDash(dash);
+        xtCtx.beginPath();
+        segments.forEach(function(s){xtCtx.moveTo(X(s[0][0]),Y(s[0][1]));xtCtx.lineTo(X(s[1][0]),Y(s[1][1]));});
+        xtCtx.stroke();
         xtCtx.setLineDash([]);
-        xtCtx.fillStyle=lineColors[j];xtCtx.font="600 13px 'IBM Plex Mono',monospace";xtCtx.textAlign="left";
-        var lx=Math.max(6,Math.min(size-30,(X(cand[0][0])+X(cand[cand.length-1][0]))/2+8));
-        var ly=Math.max(16,Math.min(size-8,(Y(cand[0][1])+Y(cand[cand.length-1][1]))/2-8));
-        xtCtx.fillText(j===0?"h₁":"h₂",lx,ly);
-      }
-    }
+        xtCtx.globalAlpha=1;
+        /* etiqueta del nivel junto al tramo más cercano a su esquina de referencia */
+        var best=null,bestDist=1e18;
+        segments.forEach(function(s){
+          var mx=(X(s[0][0])+X(s[1][0]))/2,my=(Y(s[0][1])+Y(s[1][1]))/2;
+          var dist=(mx-anchor[0])*(mx-anchor[0])+(my-anchor[1])*(my-anchor[1]);
+          if(dist<bestDist){bestDist=dist;best=[mx,my];}
+        });
+        if(best){
+          var text=level===0?prefix+"=0":String(level).replace("-","−");
+          xtCtx.font=(level===0?"600 12px":"11px")+" 'IBM Plex Mono',monospace";
+          xtCtx.textAlign="center";
+          xtCtx.lineWidth=4;xtCtx.strokeStyle=dark?"rgba(11,17,16,0.85)":"rgba(247,248,247,0.85)";
+          var tx=Math.max(24,Math.min(size-24,best[0])),ty=Math.max(14,Math.min(size-6,best[1]-4));
+          xtCtx.strokeText(text,tx,ty);
+          xtCtx.fillStyle=color;
+          xtCtx.fillText(text,tx,ty);
+        }
+      });
+    };
+    if($("xtShowZh1").checked)xtContours(
+      function(x,y){return xtP.W[0][0]*x+xtP.W[0][1]*y+xtP.b[0];},
+      dark?"#4cc9b0":"#0e6e62",[],[size*0.16,size*0.16],"z_h₁");
+    if($("xtShowZh2").checked)xtContours(
+      function(x,y){return xtP.W[1][0]*x+xtP.W[1][1]*y+xtP.b[1];},
+      dark?"#f0a24a":"#b45309",[8,6],[size*0.84,size*0.16],"z_h₂");
+    if($("xtShowZ").checked)xtContours(
+      function(x,y){return xtForward([x,y]).zo;},
+      dark?"#c4b5fd":"#7c3aed",[],[size*0.84,size*0.84],"z");
     /* las cuatro esquinas */
     XT_DATA.forEach(function(d,i){
       var px=X(d.x[0]),py=Y(d.x[1]),o=xtForward(d.x).o,wrong=(o>0.5?1:0)!==d.y;
@@ -1412,6 +1485,9 @@ repetir con cada tarjeta de ejemplo:
     xtSync(null,"<span class='dim'>Estos son los pesos de la solución escrita a mano, con sigmoides pronunciadas (×10) en lugar de interruptores exactos. Mira el mapa y la tabla de los cuatro casos: cada esquina cae en su región. Si ahora pulsas «Un ejemplo», verás que las correcciones ya son casi cero, porque casi no queda error que repartir.</span>");
   });
   $("xtLR").addEventListener("input",function(ev){xtLR=parseFloat(ev.target.value);$("xtOutLR").textContent=fmt(xtLR);});
+  ["xtShowZh1","xtShowZh2","xtShowZ"].forEach(function(id){
+    $(id).addEventListener("change",xtDrawPlane);
+  });
   window.addEventListener("resize",xtDrawPlane);
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",xtDrawPlane);
   xtReset("conjunto cargado: XOR, las cuatro esquinas");
