@@ -32,11 +32,10 @@
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
   .wrap{max-width:1180px;margin:0 auto;padding:0 18px 72px}
-  .langbar{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding-top:16px}
-  .langbar-label{font-family:"IBM Plex Mono",monospace;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-  .langbar button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 16px;font-size:.92rem;font-weight:600}
-  .langbar button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
-  @media (prefers-color-scheme:dark){.langbar button[aria-pressed="true"]{color:#06231d}}
+  .langbar{display:flex;justify-content:flex-end;align-items:center;gap:6px;padding-top:14px;font-family:"IBM Plex Mono",monospace;font-size:.85rem;color:var(--muted)}
+  .langbar button{border:none;background:none;color:var(--muted);padding:2px 2px;font:inherit;cursor:pointer}
+  .langbar button:hover{color:var(--ink)}
+  .langbar button[aria-pressed="true"]{color:var(--teal);font-weight:700;text-decoration:underline;text-underline-offset:3px}
   h1,h2,h3{line-height:1.15;margin:0}
   p{margin:0}
   a{color:var(--teal)}
@@ -312,9 +311,9 @@
 <body>
 <div class="wrap">
   <div class="langbar" role="group" aria-label="Idioma / Language">
-    <span class="langbar-label">Idioma / Language</span>
-    <button type="button" id="langEs" aria-pressed="true">Español</button>
-    <button type="button" id="langEn" aria-pressed="false">English</button>
+    <button type="button" id="langEn" aria-pressed="false" aria-label="English" title="English">EN</button>
+    <span aria-hidden="true">|</span>
+    <button type="button" id="langEs" aria-pressed="true" aria-label="Español" title="Español">ES</button>
   </div>
 
   <!-- ================= HERO ================= -->
