@@ -1151,6 +1151,46 @@ repetir con cada tarjeta de ejemplo:
       }
       ctx3.lineWidth=1;ctx3.stroke();
     });
+    /* ejes de coordenadas en el espacio: x₁ (x₂=0, z=0), x₂ (x₁=0, z=0)
+       y z (vertical sobre el origen), con flecha y marcas cada 0,1 */
+    var axColor=dark?"rgba(232,240,237,0.95)":"rgba(22,33,30,0.95)";
+    var axisY=Math.max(loY,Math.min(hiY,0)), axisX=Math.max(loX,Math.min(hiX,0));
+    function line3(a,b,width){
+      ctx3.strokeStyle=axColor;ctx3.fillStyle=axColor;ctx3.lineWidth=width||2.5;
+      ctx3.beginPath();ctx3.moveTo(a.x,a.y);ctx3.lineTo(b.x,b.y);ctx3.stroke();
+    }
+    function arrow3(a,b){
+      var dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy)||1;
+      var ux=dx/len, uy=dy/len;
+      ctx3.fillStyle=axColor;
+      ctx3.beginPath();
+      ctx3.moveTo(b.x,b.y);
+      ctx3.lineTo(b.x-ux*13-uy*5.5,b.y-uy*13+ux*5.5);
+      ctx3.lineTo(b.x-ux*13+uy*5.5,b.y-uy*13-ux*5.5);
+      ctx3.closePath();ctx3.fill();
+    }
+    var x1a=proj(loX,axisY,0), x1b=proj(hiX,axisY,0);
+    var x2a=proj(axisX,loY,0), x2b=proj(axisX,hiY,0);
+    var za=proj(axisX,axisY,-1), zb=proj(axisX,axisY,1);
+    line3(x1a,x1b);arrow3(x1a,x1b);
+    line3(x2a,x2b);arrow3(x2a,x2b);
+    line3(za,zb);arrow3(za,zb);
+    /* marcas en los tres ejes */
+    var astep=tickStep(span);
+    ctx3.lineWidth=1.6;
+    for(var av=Math.ceil(loX/astep)*astep;av<=hiX+1e-9;av+=astep){
+      var tp=proj(av,axisY,0);
+      ctx3.beginPath();ctx3.moveTo(tp.x,tp.y-4);ctx3.lineTo(tp.x,tp.y+4);ctx3.stroke();
+    }
+    for(var bv=Math.ceil(loY/astep)*astep;bv<=hiY+1e-9;bv+=astep){
+      var tq=proj(axisX,bv,0);
+      ctx3.beginPath();ctx3.moveTo(tq.x-4,tq.y);ctx3.lineTo(tq.x+4,tq.y);ctx3.stroke();
+    }
+    [-1,-0.5,0,0.5,1].forEach(function(zv){
+      var tr=proj(axisX,axisY,zv);
+      ctx3.beginPath();ctx3.moveTo(tr.x-4,tr.y);ctx3.lineTo(tr.x+4,tr.y);ctx3.stroke();
+    });
+
     /* frontera: intersección de la lámina con z = 0, sobre la base */
     var cand=[];
     if(Math.abs(W[1])>1e-9){cand.push([loX,-(W[0]*loX+B)/W[1]]);cand.push([hiX,-(W[0]*hiX+B)/W[1]]);}
@@ -1185,11 +1225,11 @@ repetir con cada tarjeta de ejemplo:
     ctx3.font="600 13px 'IBM Plex Mono',monospace";
     function clampX(v){return Math.max(14,Math.min(w-14,v));}
     function clampY(v){return Math.max(16,Math.min(h-8,v));}
-    var lx=proj(hiX,loY,0), ly=proj(loX,hiY,0), lz=proj(loX,loY,1.5);
+    var lx=proj(hiX,axisY,0), ly=proj(axisX,hiY,0), lz=proj(axisX,axisY,1);
     ctx3.textAlign="center";
-    ctx3.fillText("x₁",clampX(lx.x),clampY(lx.y+14));
-    ctx3.fillText("x₂",clampX(ly.x),clampY(ly.y-6));
-    ctx3.fillText("z",clampX(lz.x),clampY(lz.y-4));
+    ctx3.fillText("x₁",clampX(lx.x+2),clampY(lx.y+16));
+    ctx3.fillText("x₂",clampX(ly.x+2),clampY(ly.y-8));
+    ctx3.fillText("z",clampX(lz.x+10),clampY(lz.y-4));
     ctx3.font="600 11px 'IBM Plex Mono',monospace";
     if(cand.length>=2){
       var mid=proj((cand[0][0]+cand[cand.length-1][0])/2,(cand[0][1]+cand[cand.length-1][1])/2,0);
