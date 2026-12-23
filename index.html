@@ -1107,7 +1107,7 @@ repetir con cada tarjeta de ejemplo:
     var scale=Math.min(w,h)*0.74, cx0=w/2, cy0=h*0.52;
     var cosA=Math.cos(view3d.az), sinA=Math.sin(view3d.az);
     var cosE=Math.cos(view3d.el), sinE=Math.sin(view3d.el);
-    function zNorm(z){return Math.max(-1.5,Math.min(1.5,z))/1.5*0.5;}
+    function zNorm(z){return Math.max(-1,Math.min(1,z))*0.55;}
     function proj(x,y,z){
       var nx=(x-view.cx)/span, ny=(y-view.cy)/span, nz=zNorm(z);
       var rx=nx*cosA-ny*sinA, ry=nx*sinA+ny*cosA;
@@ -1144,8 +1144,8 @@ repetir con cada tarjeta de ejemplo:
         ctx3.fill();
         ctx3.strokeStyle=dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.07)";
       }else{
-        ctx3.fillStyle=q.z>0?(dark?"rgba(255,154,92,0.30)":"rgba(214,84,13,0.27)")
-                            :(dark?"rgba(110,168,255,0.30)":"rgba(29,95,196,0.27)");
+        ctx3.fillStyle=q.z>0?(dark?"rgba(255,154,92,0.38)":"rgba(214,84,13,0.34)")
+                            :(dark?"rgba(110,168,255,0.38)":"rgba(29,95,196,0.34)");
         ctx3.fill();
         ctx3.strokeStyle=dark?"rgba(255,255,255,0.13)":"rgba(0,0,0,0.13)";
       }
